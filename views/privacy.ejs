@@ -1,0 +1,114 @@
+<%
+  /* Privacy policy for the customers of one turf website. Filled in with the turf's name and contact details. */
+  const name   = tenant.name || 'this turf';
+  const accent = (theme && theme.colors && theme.colors[600]) || '#2563eb';
+  const mode   = (theme && theme.mode) || 'light';
+  const phone  = String(tenant.phone || '').trim();
+  const email  = String(tenant.email || '').trim();
+
+  const sections = [
+    ['Who we are', [
+      `${name} ("we", "us") runs this website so you can see our turf, check prices and request bookings online. This policy explains what we do with the personal details you give us when you register, log in or book a slot.`,
+      'The website is provided to us by SquareTurf, which hosts it and sends booking emails for us.'
+    ]],
+    ['What we collect', [
+      ['Your details: ', 'your name, mobile number and email address when you register or request a booking.'],
+      ['Your bookings: ', 'the dates, hourly slots, price, payment status and booking status of your requests.'],
+      ['Technical data: ', 'a login cookie that keeps you signed in, and a small setting in your browser that remembers light or dark mode. We do not use advertising or tracking cookies.']
+    ], true],
+    ['How we use it', [
+      'To receive, confirm or cancel your booking and to tell you the result by email or phone.',
+      'To let you log in with your mobile number and see your past bookings.',
+      'To manage the turf: payments, schedules, maintenance and customer support.',
+      'To keep the website secure and prevent misuse.'
+    ], true],
+    ['Who can see it', [
+      `${name} (the turf owner and staff) can see your name, mobile number, email and bookings, because they run the booking.`,
+      'SquareTurf and its service providers (hosting, database and email delivery) handle the data only to run the website for us.',
+      'We do not sell your details or use them for advertising. We share them with others only if the law requires it.'
+    ], true],
+    ['How long we keep it', [
+      'We keep your account and booking records for as long as they are needed to run the turf and for our accounts and legal records. After that we delete them or remove your name and contact details.'
+    ]],
+    ['Your choices', [
+      'You can ask us to show, correct or delete your details, or to close your account, at any time.',
+      'You can log out whenever you like. Logging out removes the login cookie from that device.',
+      'You can ask us to stop emails about a booking, although we may still need to contact you about a booking you have made.'
+    ], true],
+    ['Keeping it safe', [
+      'Your details are stored in a protected database and sent over an encrypted connection. Only the turf and the people who maintain this website can access them. No system is perfectly secure, so please do not share your login with others.'
+    ]],
+    ['Children', [
+      'This website is meant for people aged 18 and over. Under-18s should book with a parent or guardian.'
+    ]],
+    ['Changes to this policy', [
+      'We may update this policy from time to time. The date at the top shows when it last changed. Using the website after a change means you accept the updated policy.'
+    ]]
+  ];
+%>
+<!DOCTYPE html>
+<html lang="en" data-mode="<%= mode %>">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Privacy policy | <%= name %></title>
+  <script>
+    /* Same light or dark choice the visitor made on the turf page */
+    try { var saved = localStorage.getItem('st-mode'); if (saved === 'dark' || saved === 'light') document.documentElement.setAttribute('data-mode', saved); } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'] } } } };
+  </script>
+  <style>
+    :root { --accent: <%= accent %>; --bg: #f5f5f5; --card: #ffffff; --text: #171717; --muted: #525252; --line: #e5e5e5; }
+    html[data-mode="dark"] { --bg: #0a0a0a; --card: #171717; --text: #f5f5f5; --muted: #a3a3a3; --line: #2e2e2e; }
+    body { background: var(--bg); color: var(--text); }
+    .muted { color: var(--muted); }
+    .card  { background: var(--card); border: 1px solid var(--line); }
+    .accent-link { color: var(--accent); }
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <main class="mx-auto max-w-3xl px-5 py-8 sm:py-12">
+    <a href="<%= homeUrl %>" class="accent-link inline-flex items-center gap-1.5 text-sm font-semibold hover:underline">&larr; Back to <%= name %></a>
+
+    <h1 class="mt-5 text-3xl font-extrabold tracking-tight sm:text-4xl">Privacy policy</h1>
+    <p class="muted mt-2 text-sm">For customers of <%= name %> &middot; Last updated <%= updated %></p>
+
+    <div class="card mt-8 divide-y rounded-2xl" style="--tw-divide-opacity:1; border-color: var(--line);">
+      <% sections.forEach(([heading, items, isList], index) => { %>
+        <section class="p-5 sm:p-7" style="border-color: var(--line);">
+          <h2 class="text-lg font-bold"><%= index + 1 %>. <%= heading %></h2>
+          <% if (isList) { %>
+            <ul class="muted mt-3 list-disc space-y-2 pl-5 leading-relaxed">
+              <% items.forEach((item) => { %>
+                <% if (Array.isArray(item)) { %><li><strong style="color: var(--text);"><%= item[0] %></strong><%= item[1] %></li><% } else { %><li><%= item %></li><% } %>
+              <% }) %>
+            </ul>
+          <% } else { %>
+            <% items.forEach((item) => { %><p class="muted mt-3 leading-relaxed"><%= item %></p><% }) %>
+          <% } %>
+        </section>
+      <% }) %>
+
+      <section class="p-5 sm:p-7" style="border-color: var(--line);">
+        <h2 class="text-lg font-bold"><%= sections.length + 1 %>. Contact us</h2>
+        <p class="muted mt-3 leading-relaxed">For any question about your details or this policy, or to ask us to show, correct or delete them, contact <%= name %>:</p>
+        <ul class="mt-3 space-y-1.5 leading-relaxed">
+          <% if (phone) { %><li><span class="muted">Phone: </span><a class="accent-link font-semibold hover:underline" href="tel:<%= phone %>"><%= phone %></a></li><% } %>
+          <% if (email) { %><li><span class="muted">Email: </span><a class="accent-link font-semibold hover:underline" href="mailto:<%= email %>"><%= email %></a></li><% } %>
+          <% if (tenant.address) { %><li><span class="muted">Address: </span><%= tenant.address %></li><% } %>
+          <% if (!phone && !email && !tenant.address) { %><li class="muted">Please use the contact options on the turf website.</li><% } %>
+        </ul>
+      </section>
+    </div>
+
+    <p class="muted mt-6 text-center text-xs">&copy; <%= new Date().getFullYear() %> <%= name %> &middot; Powered by SquareTurf</p>
+  </main>
+</body>
+</html>

@@ -42,6 +42,18 @@
     </nav>
   </header>
 
+  <% if (typeof ownerNav !== 'undefined' && ownerNav && typeof currentUser !== 'undefined' && currentUser) { %>
+    <!-- Owner menu: shown on the dashboard pages -->
+    <div class="bg-white border-b border-neutral-200">
+      <nav class="max-w-6xl mx-auto px-5 flex gap-1 overflow-x-auto py-2 text-sm font-medium" style="scrollbar-width: none;" aria-label="Owner menu">
+        <% [['/dashboard', 'Overview'], ['/dashboard/bookings', 'Bookings'], ['/dashboard/blocks', 'Blocked slots'], ['/dashboard/hero', 'Hero images'], ['/dashboard/website', 'Website settings']].forEach(([href, label]) => {
+             const here = href === '/dashboard' ? navPath === '/dashboard' || navPath === '/dashboard/' : navPath === href || navPath.indexOf(href + '/') === 0; %>
+          <a href="<%= href %>" <%- here ? 'aria-current="page"' : '' %> class="shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 transition-colors <%= here ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900' %>"><%= label %></a>
+        <% }) %>
+      </nav>
+    </div>
+  <% } %>
+
   <main class="<%= (typeof fullWidth !== 'undefined' && fullWidth) ? '' : 'max-w-6xl mx-auto px-5 py-8' %> min-h-[75vh]">
     <% if (typeof flash !== 'undefined' && flash) { %>
       <div class="<%= (typeof fullWidth !== 'undefined' && fullWidth) ? 'max-w-6xl mx-auto px-5 pt-5' : 'mb-5' %>">

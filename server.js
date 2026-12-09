@@ -14,6 +14,7 @@ const Booking = require('./models/Booking');
 const Plan = require('./models/Plan');
 const Customer = require('./models/Customer');
 const Review = require('./models/Review');
+const SlotBlock = require('./models/SlotBlock');
 
 const { requireAuth, requireOwner, requireAdmin } = require('./middleware/auth');
 const tenantResolver = require('./middleware/tenant');
@@ -42,10 +43,13 @@ const { priceForSlot, priceSummary } = require('./utils/pricing');
 const { ALLOWED_ICON_SIZES, SERVICE_WORKER, buildIcon, buildManifest } = require('./utils/pwa');
 const { startEmailVerification, initMail } = require('./utils/mailer');
 const bookingMail = require('./utils/bookingEmails');
+const { blocksSlot, publicView: blockView, describeBlock } = require('./utils/blocks');
 
 const { connectDb } = require('./utils/db');
 const onboardingRouter = require('./routes/onboarding');
 const settingsRouter = require('./routes/settings');
+const blocksRouter = require('./routes/blocks');
+const heroRouter = require('./routes/hero');
 
 const app = express();
 
@@ -152,6 +156,8 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   res.locals.currentUser = null; // replaced by requireAuth on logged-in pages
   res.locals.isLoggedIn = Boolean(req.session.userId);
+  res.locals.ownerNav = /^\/dashboard(\/|$)/.test(req.path); // shows the owner menu under the header
+  res.locals.navPath = req.path;
   res.locals.baseDomain = BASE_DOMAIN;
   res.locals.port = PORT;
 
@@ -217,9 +223,16 @@ function clearSessionCustomer(req, tenant) {
 async function renderTurfPage(req, res, tenant) {
   const customer = await getSessionCustomer(req, tenant);
 
+  /* Closures coming up (maintenance, events ...) are shown to customers with their reason */
+  const upcomingBlocks = await SlotBlock.find({ tenant: tenant._id, endDate: { $gte: getLocalDateString() } })
+    .sort({ startDate: 1, startTime: 1 })
+    .limit(20)
+    .lean();
+
   res.render('public-turf', {
     title: tenant.name,
     tenant,
+    blocks: upcomingBlocks.map(blockView),
     customer: customer ? toCustomerView(customer) : null,
     theme: themeFor(tenant.theme),
     pricing: priceSummary(tenant),
@@ -241,7 +254,7 @@ const loadPublicTurf = asyncHandler(async (req, res, next) => {
 });
 
 /* Hourly slots for a date, each marked available or booked */
-async function getAvailability(tenant, date) {
+async function getAvailability(tenant, date, blocks = []) {
   if (!isOperatingDay(tenant, date)) return []; // closed that day
 
   const bookings = await Booking.find({
@@ -252,12 +265,22 @@ async function getAvailability(tenant, date) {
     .select('startTime endTime')
     .lean();
 
-  return makeHourlySlots(tenant.openingTime, tenant.closingTime).map((slot) => ({
-    ...slot,
-    available: !bookings.some((booking) => overlaps(booking, slot)),
-    price: priceForSlot(tenant, date, slot.startTime)
-  }));
+  return makeHourlySlots(tenant.openingTime, tenant.closingTime).map((slot) => {
+    const block = blocks.find((item) => blocksSlot(item, date, slot)); // blocked by the owner (maintenance ...)
+
+    return {
+      ...slot,
+      available: !block && !bookings.some((booking) => overlaps(booking, slot)),
+      blocked: Boolean(block),
+      blockReason: block ? block.reason : '',
+      price: priceForSlot(tenant, date, slot.startTime)
+    };
+  });
 }
+
+/* Blocked periods that touch one date */
+const getBlocksOn = (tenant, date) =>
+  SlotBlock.find({ tenant: tenant._id, startDate: { $lte: date }, endDate: { $gte: date } }).lean();
 
 /* =========================================================
    PUBLIC PAGES
@@ -317,6 +340,24 @@ pwaRoute('icon-:size.png', (req, res, tenant, base, color) => {
   res.set('Cache-Control', 'public, max-age=86400').type('image/png').send(buildIcon(size, color));
 });
 
+/* Privacy policy of a turf website (linked from its footer and its login and register forms).
+   On a turf's own subdomain it is /privacy, otherwise /turf/<slug>/privacy. */
+app.get(
+  ['/privacy', '/turf/:slug/privacy'],
+  asyncHandler(async (req, res) => {
+    const tenant = req.publicTenant || (await getPublicTenant(req.params.slug));
+    if (!tenant) return renderError(res, 404, 'Page not found', 'This turf website is unavailable.');
+
+    res.render('privacy', {
+      title: `Privacy policy | ${tenant.name}`,
+      tenant,
+      theme: themeFor(tenant.theme),
+      homeUrl: pwaBaseFor(req, tenant) || '/',
+      updated: 'December 2026'
+    });
+  })
+);
+
 /* Old booking link: send visitors to the booking section of the turf page */
 app.get('/book/:slug', (req, res) => {
   res.redirect(`/turf/${encodeURIComponent(req.params.slug)}#booking`);
@@ -349,7 +390,13 @@ app.get(
       return res.status(400).json({ message: 'Past dates cannot be booked.' });
     }
 
-    res.json({ date, slots: await getAvailability(tenant, date) });
+    const blocks = await getBlocksOn(tenant, date);
+
+    res.json({
+      date,
+      slots: await getAvailability(tenant, date, blocks),
+      notices: isOperatingDay(tenant, date) ? blocks.map(blockView) : [] // reasons to show above the slots
+    });
   })
 );
 
@@ -414,6 +461,17 @@ app.post(
     );
     if (!selected.every((slot) => validKeys.has(slotKey(slot)))) {
       return res.status(400).json({ message: 'One or more selected slots are invalid.' });
+    }
+
+    /* Times the owner has blocked cannot be booked, even if the page was opened before the block was added */
+    const blocks = await getBlocksOn(tenant, date);
+    for (const slot of selected) {
+      const block = blocks.find((item) => blocksSlot(item, date, slot));
+      if (block) {
+        return res.status(409).json({
+          message: `The slot ${slot.startTime} - ${slot.endTime} is not available (${block.reason}). Please choose another time.`
+        });
+      }
     }
 
     const existing = await Booking.find({
@@ -882,6 +940,8 @@ app.get(
 ========================================================= */
 
 app.use('/dashboard/website', settingsRouter);
+app.use('/dashboard/blocks', blocksRouter);
+app.use('/dashboard/hero', heroRouter);
 
 /* =========================================================
    BOOKING EMAIL BUTTONS (Confirm / Paid / Cancel / Unpaid)
@@ -1060,6 +1120,11 @@ app.post(
 
     if (clash) {
       return renderError(res, 409, 'Slot unavailable', 'This time slot is already booked.');
+    }
+
+    const blockedBy = (await getBlocksOn(tenant, date)).find((item) => blocksSlot(item, date, { startTime, endTime }));
+    if (blockedBy) {
+      return renderError(res, 409, 'Time is blocked', `This time is blocked (${blockedBy.reason}, ${describeBlock(blockedBy)}). Remove the block in Blocked slots first.`);
     }
 
     const parsedAmount = Number(amount);

@@ -1,0 +1,146 @@
+<%- include('partials/head', { title }) %>
+
+<%
+  const labelCls = 'block text-sm font-medium text-neutral-800';
+  const inputCls = 'mt-1.5 block w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-3 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/15';
+  const v = values || {};
+  const wholeDay = v.startDate === undefined ? true : !!v.wholeDay;
+
+  /* Hours the turf is open, for the "part of the day" choice */
+  const toMin = (t) => { const [h, m] = String(t || '').split(':').map(Number); return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0); };
+  const firstHour = Math.floor(toMin(openingTime) / 60);
+  const lastHour  = Math.min(24, Math.ceil(toMin(closingTime) / 60)) || 24;
+  const hourValue = (h) => String(h).padStart(2, '0') + ':00';
+  const hourLabel = (h) => (h === 24 || h === 0) ? '12 AM (midnight)' : `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
+  const startHours = []; for (let h = firstHour; h < lastHour; h++) startHours.push(h);
+  const endHours   = []; for (let h = firstHour + 1; h <= lastHour; h++) endHours.push(h);
+  const reasons = ['Maintenance', 'Tournament or event', 'Private event', 'Holiday', 'Bad weather', 'Ground repair'];
+%>
+
+<div class="mx-auto max-w-4xl">
+  <div class="mb-6">
+    <a href="/dashboard" class="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900">&larr; Dashboard</a>
+    <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900">Blocked slots</h1>
+    <p class="mt-1 text-neutral-600">Block a date range, or only some hours, when customers cannot book (maintenance, an event, a holiday). The reason is shown on your website.</p>
+  </div>
+
+  <% if (error) { %>
+    <div role="alert" class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><%= error %></div>
+  <% } %>
+
+  <!-- Add a block -->
+  <form method="post" action="/dashboard/blocks" id="blockForm" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-neutral-200 sm:p-6">
+    <h2 class="text-lg font-bold text-neutral-900">Block new dates</h2>
+
+    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="startDate" class="<%= labelCls %>">From date</label>
+        <input id="startDate" name="startDate" type="date" required min="<%= today %>" value="<%= v.startDate || '' %>" class="<%= inputCls %>">
+      </div>
+      <div>
+        <label for="endDate" class="<%= labelCls %>">To date <span class="font-normal text-neutral-500">(leave empty for one day)</span></label>
+        <input id="endDate" name="endDate" type="date" min="<%= today %>" value="<%= v.endDate && v.endDate !== v.startDate ? v.endDate : '' %>" class="<%= inputCls %>">
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-neutral-800">
+        <input id="wholeDay" name="wholeDay" type="checkbox" value="1" <%= wholeDay ? 'checked' : '' %> class="h-4 w-4 rounded border-neutral-300 text-blue-600 focus:ring-blue-600">
+        Whole day (every hour on these dates)
+      </label>
+    </div>
+
+    <div id="timeBox" class="mt-4 grid gap-4 sm:grid-cols-2 <%= wholeDay ? 'hidden' : '' %>">
+      <div>
+        <label for="startTime" class="<%= labelCls %>">From time</label>
+        <select id="startTime" name="startTime" class="<%= inputCls %>">
+          <% startHours.forEach((h) => { %><option value="<%= hourValue(h) %>" <%= v.startTime === hourValue(h) ? 'selected' : '' %>><%= hourLabel(h) %></option><% }) %>
+        </select>
+      </div>
+      <div>
+        <label for="endTime" class="<%= labelCls %>">Until</label>
+        <select id="endTime" name="endTime" class="<%= inputCls %>">
+          <% endHours.forEach((h) => { %><option value="<%= hourValue(h) %>" <%= (v.endTime ? v.endTime === hourValue(h) : h === endHours[endHours.length - 1]) ? 'selected' : '' %>><%= hourLabel(h) %></option><% }) %>
+        </select>
+      </div>
+      <p class="text-xs text-neutral-500 sm:col-span-2">These hours are blocked on every day in the range.</p>
+    </div>
+
+    <div class="mt-4">
+      <label for="reason" class="<%= labelCls %>">Reason <span class="font-normal text-neutral-500">(shown to customers)</span></label>
+      <input id="reason" name="reason" type="text" required maxlength="120" placeholder="e.g. Ground maintenance" value="<%= v.reason || '' %>" class="<%= inputCls %>">
+      <div class="mt-2 flex flex-wrap gap-2" aria-label="Quick reasons">
+        <% reasons.forEach((r) => { %>
+          <button type="button" data-reason="<%= r %>" class="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-200"><%= r %></button>
+        <% }) %>
+      </div>
+    </div>
+
+    <p class="mt-4 text-xs text-neutral-500">Bookings that already exist in this period are not cancelled. You will be told how many there are.</p>
+
+    <button type="submit" class="mt-5 inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white hover:bg-neutral-700">Block these dates</button>
+  </form>
+
+  <!-- Upcoming blocks -->
+  <h2 class="mt-10 text-lg font-bold text-neutral-900">Upcoming blocks</h2>
+  <% if (!upcoming.length) { %>
+    <div class="mt-3 rounded-2xl border border-dashed border-neutral-300 bg-white p-8 text-center">
+      <p class="font-semibold text-neutral-900">Nothing is blocked</p>
+      <p class="mt-1 text-sm text-neutral-500">Every open hour can be booked.</p>
+    </div>
+  <% } else { %>
+    <ul class="mt-3 space-y-3">
+      <% upcoming.forEach((b) => { %>
+        <li class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-5">
+          <div class="min-w-0">
+            <p class="font-semibold text-neutral-900"><%= b.reason %></p>
+            <p class="mt-0.5 text-sm text-neutral-600"><%= b.text %><%= b.allDay ? ' (whole day)' : '' %></p>
+          </div>
+          <form method="post" action="/dashboard/blocks/<%= b._id %>/delete" onsubmit="return confirm('Remove this block? Customers will be able to book these times again.');">
+            <button type="submit" class="rounded-lg px-3.5 py-2 text-sm font-semibold text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50">Remove</button>
+          </form>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+
+  <% if (past.length) { %>
+    <details class="mt-8 rounded-2xl bg-white p-4 ring-1 ring-neutral-200 sm:p-5">
+      <summary class="cursor-pointer text-sm font-semibold text-neutral-700">Recent past blocks (<%= past.length %>)</summary>
+      <ul class="mt-3 space-y-2 text-sm text-neutral-600">
+        <% past.forEach((b) => { %><li><span class="font-medium text-neutral-800"><%= b.reason %></span> &middot; <%= b.text %></li><% }) %>
+      </ul>
+    </details>
+  <% } %>
+</div>
+
+<script>
+  (function () {
+    const form = document.getElementById('blockForm');
+    const whole = document.getElementById('wholeDay');
+    const timeBox = document.getElementById('timeBox');
+    const start = document.getElementById('startDate');
+    const end = document.getElementById('endDate');
+    const reason = document.getElementById('reason');
+
+    whole.addEventListener('change', () => timeBox.classList.toggle('hidden', whole.checked));
+
+    /* The last date can never be before the first */
+    start.addEventListener('change', () => {
+      end.min = start.value || end.min;
+      if (end.value && start.value && end.value < start.value) end.value = start.value;
+    });
+
+    form.querySelectorAll('[data-reason]').forEach((chip) =>
+      chip.addEventListener('click', () => { reason.value = chip.dataset.reason; reason.focus(); })
+    );
+
+    form.addEventListener('submit', () => {
+      const button = form.querySelector('button[type="submit"]');
+      if (!button || !form.checkValidity()) return;
+      setTimeout(() => { button.disabled = true; button.textContent = 'Saving…'; }, 0);
+    });
+  })();
+</script>
+
+<%- include('partials/foot') %>

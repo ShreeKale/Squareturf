@@ -82,7 +82,16 @@
     'https://loremflickr.com/1400/800/soccer,grass?lock=14',
     'https://loremflickr.com/1400/800/football,goal?lock=15'
   ];
-  const photos = (venuePhotos.length ? venuePhotos : defaultPhotos).slice(0, 6);
+  /* Hero images the owner added for the slideshow come first; then the gallery photos; then the sample photos */
+  const heroOwn = Array.isArray(tenant.heroImages) ? tenant.heroImages.filter(Boolean) : [];
+  const photos = (heroOwn.length ? heroOwn : venuePhotos.length ? venuePhotos : defaultPhotos).slice(0, 6);
+
+  /* Blocked periods coming up (maintenance, events ...) with the reason the owner gave */
+  const blockList = Array.isArray(locals.blocks) ? locals.blocks : [];
+
+  /* Privacy policy page of this turf website (on the preview it only shows the link) */
+  const privacyUrl = locals.preview ? '#' : `${locals.pwaBase || ''}/privacy`;
+  const privacyTarget = locals.preview ? '' : ' target="_blank" rel="noopener"';
 
   /* Facilities */
   const defaultServices = [
@@ -250,6 +259,12 @@
       .slot--booked    { @apply cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-400; }
       .slot--booked .slot-status    { @apply text-neutral-400; }
 
+      /* Blocked by the owner (maintenance, event ...) */
+      .slot--blocked   { @apply cursor-not-allowed border-amber-200 bg-amber-50 text-amber-800; }
+      .slot--blocked .slot-status   { @apply text-amber-700; }
+      .slot-reason     { @apply mt-1 text-[10px] font-semibold leading-tight sm:text-[11px]; }
+      .block-note      { @apply rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900; }
+
       /* Form fields and buttons */
       .field    { @apply w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-sm outline-none placeholder:text-neutral-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100; }
       .btn-dark { @apply w-full rounded-lg bg-neutral-900 px-4 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500; }
@@ -348,6 +363,9 @@
     html[data-mode="dark"] .slot--selected .slot-status { color: #e0e7ff; }
     html[data-mode="dark"] .slot--booked { background-color: #1f1f1f; border-color: #2e2e2e; color: #737373; }
     html[data-mode="dark"] .slot--booked .slot-status { color: #737373; }
+    html[data-mode="dark"] .slot--blocked { background-color: #2a2208; border-color: #5c4a0f; color: #fcd34d; }
+    html[data-mode="dark"] .slot--blocked .slot-status { color: #fbbf24; }
+    html[data-mode="dark"] .block-note { background-color: #2a2208; border-color: #5c4a0f; color: #fcd34d; }
     html[data-mode="dark"] .day { background-color: #171717; border-color: #404040; }
     html[data-mode="dark"] .day--active { background-color: var(--accent); border-color: var(--accent); color: #fff; }
     html[data-mode="dark"] .day--off { background-color: #1f1f1f; border-color: #2e2e2e; color: #737373; }
@@ -644,6 +662,19 @@
       </div>
       <p class="mt-2 text-neutral-600">Pick a day, then pick your hourly slots. You can select more than one.<% if (Array.isArray(tenant.operatingDays) && tenant.operatingDays.length && tenant.operatingDays.length < 7) { %> Open <%= tenant.operatingDays.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(", ") %>.<% } %></p>
 
+      <% if (blockList.length) { const shownBlocks = blockList.slice(0, 4); %>
+        <!-- Closures set by the owner, with the reason -->
+        <div class="block-note mt-4" role="note">
+          <p class="font-semibold">Some dates or times are not available</p>
+          <ul class="mt-1.5 space-y-1">
+            <% shownBlocks.forEach((b) => { %>
+              <li><span class="font-semibold"><%= b.reason %></span> &middot; <%= b.text %></li>
+            <% }) %>
+            <% if (blockList.length > shownBlocks.length) { %><li>and <%= blockList.length - shownBlocks.length %> more. Pick a date below to see.</li><% } %>
+          </ul>
+        </div>
+      <% } %>
+
       <div class="mt-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-7">
         <div class="flex items-baseline justify-between gap-3">
           <h3 id="dateHeading" class="text-sm font-semibold">Choose a date</h3>
@@ -668,6 +699,7 @@
         <ul class="mt-5 flex flex-wrap gap-5 text-sm text-neutral-600" aria-label="Legend">
           <li class="flex items-center gap-2"><span class="h-3 w-3 rounded-full border border-neutral-300 bg-white"></span>Available</li>
           <li class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-neutral-300"></span>Booked</li>
+          <% if (blockList.length) { %><li class="flex items-center gap-2"><span class="h-3 w-3 rounded-full border border-amber-300 bg-amber-100"></span>Blocked</li><% } %>
           <li class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-blue-600"></span>Selected</li>
         </ul>
 
@@ -676,7 +708,9 @@
         </div>
         <div id="slotError" class="mt-7 hidden rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert"></div>
 
-        <div id="slotGrid" class="mt-7 grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-4 lg:grid-cols-6"></div>
+        <div id="slotNotice" class="block-note mt-7 hidden" role="note" aria-live="polite"></div>
+
+        <div id="slotGrid" class="mt-5 grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-4 lg:grid-cols-6"></div>
 
         <div id="slotEmpty" class="mt-7 hidden rounded-xl border border-dashed border-neutral-300 p-8 text-center">
           <p class="font-semibold">No slots available</p>
@@ -898,6 +932,7 @@
           <% if (mapUrl) { %><a href="#location" class="hover:text-blue-700">Location</a><% } %>
           <% if (hasContact) { %><a href="#contact" class="hover:text-blue-700">Contact</a><% } %>
           <button type="button" data-refund-open class="text-left hover:text-blue-700">Refund policy</button>
+          <a href="<%= privacyUrl %>" class="hover:text-blue-700">Privacy policy</a>
         </nav>
 
         <div class="flex items-center gap-3">
@@ -1054,6 +1089,7 @@
         <input id="loginPhone" type="tel" inputmode="numeric" maxlength="20" autocomplete="tel" aria-label="Phone number" placeholder="Phone number" class="field">
         <div id="loginMessage" class="hidden rounded-lg px-4 py-3 text-sm" role="status" aria-live="polite"></div>
         <button id="loginSubmit" type="submit" class="btn-dark">Log in</button>
+        <p class="text-center text-xs text-neutral-500">By logging in you agree to our <a href="<%= privacyUrl %>"<%- privacyTarget %> class="font-semibold underline hover:text-blue-700">Privacy policy</a>.</p>
       </form>
 
       <!-- New customers: name, phone and email -->
@@ -1061,6 +1097,10 @@
         <input id="registerName"  type="text"  maxlength="100" autocomplete="name"  aria-label="Your name"    placeholder="Your name" class="field">
         <input id="registerPhone" type="tel"   inputmode="numeric" maxlength="20" autocomplete="tel" aria-label="Phone number" placeholder="Phone number" class="field">
         <input id="registerEmail" type="email" maxlength="120" autocomplete="email" aria-label="Email address" placeholder="Email address" class="field">
+        <label class="flex cursor-pointer items-start gap-2.5 text-sm text-neutral-600">
+          <input id="registerAgree" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded border-neutral-300 text-blue-600 focus:ring-blue-600">
+          <span>I have read and agree to the <a href="<%= privacyUrl %>"<%- privacyTarget %> class="font-semibold underline hover:text-blue-700">Privacy policy</a>.</span>
+        </label>
         <div id="registerMessage" class="hidden rounded-lg px-4 py-3 text-sm" role="status" aria-live="polite"></div>
         <button id="registerSubmit" type="submit" class="btn-dark">Create account</button>
       </form>
@@ -1350,6 +1390,7 @@
         registerName: $('registerName'),
         registerPhone: $('registerPhone'),
         registerEmail: $('registerEmail'),
+        registerAgree: $('registerAgree'),
         registerMessage: $('registerMessage'),
         registerSubmit: $('registerSubmit'),
 
@@ -1594,6 +1635,9 @@
         if (!body.name || !body.phone || !body.email) {
           return showMessage(el.registerMessage, 'Please enter your name, phone number and email.');
         }
+        if (!el.registerAgree.checked) {
+          return showMessage(el.registerMessage, 'Please agree to the Privacy policy to create your account.');
+        }
 
         const error = await submitAuth(el.registerForm, el.registerSubmit, 'Create account', 'Creating account…', el.registerMessage,
           () => api('/register', { method: 'POST', body }));
@@ -1786,6 +1830,7 @@
         loading: $('slotLoading'),
         error: $('slotError'),
         empty: $('slotEmpty'),
+        notice: $('slotNotice'),
         bar: $('selectionBar'),
         barCount: $('barCount'),
         barPrice: $('barPrice'),
@@ -1821,7 +1866,8 @@
       const SLOT_STATES = {
         available: 'Available',
         selected: 'Selected',
-        booked: 'Booked'
+        booked: 'Booked',
+        blocked: 'Blocked'
       };
 
       /* ---------- Helpers ---------- */
@@ -2017,6 +2063,15 @@
           const isSelected = selectedSlots.some((s) => isSameSlot(s, slot));
           setSlotState(button, isSelected ? 'selected' : 'available');
           button.addEventListener('click', () => toggleSlot(slot, button));
+        } else if (slot.blocked) {
+          setSlotState(button, 'blocked');
+          button.disabled = true;
+          button.title = slot.blockReason || 'Not available';
+
+          const why = document.createElement('div');
+          why.className = 'slot-reason';
+          why.textContent = slot.blockReason || 'Not available';
+          button.append(why);
         } else {
           setSlotState(button, 'booked');
           button.disabled = true;
@@ -2051,6 +2106,31 @@
         return slots;
       }
 
+      /* Why a date (or some hours of it) cannot be booked, as the owner wrote it */
+      function showNotices(notices) {
+        if (!notices.length) {
+          el.notice.classList.add('hidden');
+          el.notice.replaceChildren();
+          return;
+        }
+        const title = document.createElement('p');
+        title.className = 'font-semibold';
+        title.textContent = notices.every((n) => n.allDay) ? 'Not available on this date' : 'Some hours are not available on this date';
+
+        const list = document.createElement('ul');
+        list.className = 'mt-1.5 space-y-1';
+        notices.forEach((n) => {
+          const item = document.createElement('li');
+          const reason = document.createElement('span');
+          reason.className = 'font-semibold';
+          reason.textContent = n.reason;
+          item.append(reason, document.createTextNode(n.allDay ? '' : ` · ${n.text.split(', ').pop()}`));
+          list.append(item);
+        });
+        el.notice.replaceChildren(title, list);
+        el.notice.classList.remove('hidden');
+      }
+
       async function loadSlots() {
         const date = el.date.value;
         if (!date) return;
@@ -2061,6 +2141,7 @@
         el.grid.replaceChildren();
         el.empty.classList.add('hidden');
         el.error.classList.add('hidden');
+        showNotices([]);
         setLoading(true);
 
         try {
@@ -2076,6 +2157,7 @@
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || 'Unable to load availability.');
           allSlots = data.slots || [];
+          showNotices(data.notices || []);
           renderSlots();
         } catch (error) {
           showError(error.message || 'Unable to load slots.');
