@@ -1648,7 +1648,60 @@
         );
 
         item.append(top, time, bottom);
+
+        if (booking.canCancel) item.append(cancelControls(booking));
+        else if (booking.paidLocked) {
+          item.append(node('p', 'mt-3 text-xs text-neutral-500', 'This booking is paid. Please contact the turf to cancel it.'));
+        }
         return item;
+      }
+
+      /* "Cancel booking" asks once more before anything is cancelled */
+      function cancelControls(booking) {
+        const box = node('div', 'mt-3 border-t border-neutral-200 pt-3');
+
+        const showStart = () => {
+          const start = node('button', 'text-sm font-semibold text-red-600 underline underline-offset-2 hover:text-red-700', 'Cancel booking');
+          start.type = 'button';
+          start.addEventListener('click', showConfirm);
+          box.replaceChildren(start);
+        };
+
+        const showConfirm = () => {
+          const question = node('p', 'text-sm font-medium text-neutral-800', 'Cancel this booking? The time will be given up.');
+          const message = node('p', 'mt-2 hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700');
+          const row = node('div', 'mt-3 flex gap-2');
+
+          const yes = node('button', 'flex-1 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60', 'Yes, cancel');
+          const keep = node('button', 'flex-1 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-neutral-800 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-50', 'Keep booking');
+          yes.type = 'button';
+          keep.type = 'button';
+
+          keep.addEventListener('click', showStart);
+          yes.addEventListener('click', async () => {
+            yes.disabled = true;
+            keep.disabled = true;
+            yes.textContent = 'Cancelling…';
+            message.classList.add('hidden');
+
+            try {
+              await api('/bookings/cancel', { method: 'POST', body: { ids: booking.ids } });
+              await openHistory(); // reload the list: this booking now shows as Cancelled
+            } catch (error) {
+              message.textContent = error.message;
+              message.classList.remove('hidden');
+              yes.disabled = false;
+              keep.disabled = false;
+              yes.textContent = 'Yes, cancel';
+            }
+          });
+
+          row.append(yes, keep);
+          box.replaceChildren(question, message, row);
+        };
+
+        showStart();
+        return box;
       }
 
       function setHistoryLoading(loading) {

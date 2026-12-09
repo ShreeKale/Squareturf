@@ -552,6 +552,16 @@ app.post(
   }
 );
 
+/* A customer may cancel their own booking while it is active, not yet started and not paid.
+   (A paid booking may need a refund, so the turf owner cancels those.) */
+const isUpcomingActive = (booking) => {
+  if (!['pending', 'confirmed'].includes(booking.status)) return false;
+
+  const today = getLocalDateString();
+  return booking.date > today || (booking.date === today && booking.startTime > getLocalTimeString());
+};
+const canCustomerCancel = (booking) => isUpcomingActive(booking) && booking.paymentStatus !== 'paid';
+
 /* The logged-in customer's booking history on this turf */
 app.get(
   '/api/public/:slug/customer/bookings',
@@ -564,7 +574,11 @@ app.get(
     }
 
     const bookings = await Booking.find({ tenant: req.turf._id, customer: customer._id }).lean();
-    const sessions = groupConsecutive(bookings);
+    const sessions = groupConsecutive(bookings).map((session) => ({
+      ...session,
+      canCancel: canCustomerCancel(session),
+      paidLocked: isUpcomingActive(session) && session.paymentStatus === 'paid' // paid: the turf must cancel it
+    }));
 
     res.set('Cache-Control', 'no-store');
     res.json({
@@ -574,6 +588,59 @@ app.get(
         hours: sessions.reduce((total, session) => total + session.hours, 0)
       }
     });
+  })
+);
+
+/* The logged-in customer cancels one of their own bookings (all the hours of one session) */
+app.post(
+  '/api/public/:slug/customer/bookings/cancel',
+  customerLimiter,
+  loadPublicTurf,
+  asyncHandler(async (req, res) => {
+    const customer = await getSessionCustomer(req, req.turf);
+
+    if (!customer) {
+      return res.status(401).json({ message: 'Please log in to cancel a booking.' });
+    }
+
+    const ids = Array.isArray(req.body.ids) ? req.body.ids.map(String) : [];
+
+    if (!ids.length || ids.length > 24 || !ids.every((id) => mongoose.isValidObjectId(id))) {
+      return res.status(400).json({ message: 'Booking not found.' });
+    }
+
+    /* Only this customer's own bookings on this turf can be found here */
+    const bookings = await Booking.find({ _id: { $in: ids }, tenant: req.turf._id, customer: customer._id }).lean();
+
+    if (bookings.length !== ids.length) {
+      return res.status(404).json({ message: 'Booking not found.' });
+    }
+    if (bookings.every((b) => b.status === 'cancelled')) {
+      return res.status(409).json({ message: 'This booking is already cancelled.' });
+    }
+    if (bookings.some((b) => b.paymentStatus === 'paid')) {
+      return res.status(409).json({ message: 'This booking is already paid. Please contact the turf to cancel it.' });
+    }
+    if (!bookings.every(canCustomerCancel)) {
+      return res.status(409).json({ message: 'This booking can no longer be cancelled online.' });
+    }
+
+    /* The filter repeats the rules, so a change by the owner a moment ago is not overwritten */
+    const result = await Booking.updateMany(
+      {
+        _id: { $in: bookings.map((b) => b._id) },
+        customer: customer._id,
+        status: { $in: ['pending', 'confirmed'] },
+        paymentStatus: { $ne: 'paid' }
+      },
+      { status: 'cancelled' }
+    );
+
+    if (!result.modifiedCount) {
+      return res.status(409).json({ message: 'This booking can no longer be cancelled online.' });
+    }
+
+    res.json({ cancelled: result.modifiedCount });
   })
 );
 

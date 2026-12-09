@@ -174,6 +174,7 @@ function groupConsecutive(bookings) {
     if (continues) {
       last.endTime = booking.endTime;
       last.amount += booking.amount;
+      if (booking._id) last.ids.push(String(booking._id));
     } else {
       groups.push({
         date: booking.date,
@@ -181,7 +182,8 @@ function groupConsecutive(bookings) {
         endTime: booking.endTime,
         amount: booking.amount,
         status: booking.status,
-        paymentStatus: booking.paymentStatus
+        paymentStatus: booking.paymentStatus,
+        ids: booking._id ? [String(booking._id)] : []
       });
     }
   }
