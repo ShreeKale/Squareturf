@@ -1710,11 +1710,46 @@
         link.addEventListener('click', () => setMenu(false))
       );
 
+      /* ---------- Small pop-up message (shows for about 2 seconds) ---------- */
+      let toastTimer = null;
+      function showToast(text) {
+        if (!document.getElementById('stToastStyle')) {
+          const style = document.createElement('style');
+          style.id = 'stToastStyle';
+          style.textContent =
+            '#stToast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));z-index:95;max-width:min(92vw,360px);' +
+            'transform:translate(-50%,-140%);opacity:0;transition:transform .25s ease,opacity .25s ease;pointer-events:none;' +
+            'display:flex;align-items:center;gap:10px;padding:11px 16px;border-radius:999px;background:#171717;color:#fff;' +
+            'font:600 14px/1.3 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.28)}' +
+            '#stToast.show{transform:translate(-50%,0);opacity:1}' +
+            '#stToast i{flex:none;width:20px;height:20px;border-radius:50%;background:#22c55e;display:grid;place-items:center;font-style:normal;font-size:12px}';
+          document.head.append(style);
+        }
+        let box = document.getElementById('stToast');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'stToast';
+          box.setAttribute('role', 'status');
+          box.setAttribute('aria-live', 'polite');
+          document.body.append(box);
+        }
+        const tick = document.createElement('i');
+        tick.textContent = '\u2713';
+        const label = document.createElement('span');
+        label.textContent = text;
+        box.replaceChildren(tick, label);
+        void box.offsetWidth; // restart the slide-in when a second message follows quickly
+        box.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => box.classList.remove('show'), 2200);
+      }
+
       el.logoutBtn.addEventListener('click', async () => {
         setMenu(false);
         try { await api('/logout', { method: 'POST' }); } catch (_) { /* log out on screen anyway */ }
         closeHistory();
         setCustomer(null);
+        showToast('You have been logged out');
       });
 
       /* ---------- Log in / Register popup ---------- */
@@ -1764,7 +1799,7 @@
         tab.addEventListener('click', () => setAuthMode(tab.dataset.authTab))
       );
 
-      async function submitAuth(form, button, idleText, busyText, messageBox, request) {
+      async function submitAuth(form, button, idleText, busyText, messageBox, request, successText) {
         clearMessage(messageBox);
         button.disabled = true;
         button.textContent = busyText;
@@ -1774,6 +1809,7 @@
           form.reset();
           closeAuth();
           setCustomer(data.customer);
+          if (successText) showToast(successText);
         } catch (error) {
           showMessage(messageBox, error.message);
           return error;
@@ -1792,7 +1828,7 @@
 
         el.reactivateBtn.classList.add('hidden');
         const error = await submitAuth(el.loginForm, el.loginSubmit, 'Log in', 'Logging in…', el.loginMessage,
-          () => api('/login', { method: 'POST', body: { phone } }));
+          () => api('/login', { method: 'POST', body: { phone } }), 'Logged in successfully');
 
         /* Deactivated account: offer to switch it back on */
         if (error && error.code === 'deactivated') el.reactivateBtn.classList.remove('hidden');
@@ -1822,7 +1858,7 @@
         }
 
         const error = await submitAuth(el.registerForm, el.registerSubmit, 'Create account', 'Creating account…', el.registerMessage,
-          () => api('/register', { method: 'POST', body }));
+          () => api('/register', { method: 'POST', body }), 'Account created. You are logged in');
 
         /* Already registered: move to log in with the number filled in */
         if (error && error.code === 'exists') {
@@ -1935,7 +1971,7 @@
         if (!phone) return showMessage(el.loginMessage, 'Please enter your phone number.');
 
         const error = await submitAuth(el.loginForm, el.reactivateBtn, 'Reactivate my account', 'Reactivating…', el.loginMessage,
-          () => api('/login', { method: 'POST', body: { phone, reactivate: true } }));
+          () => api('/login', { method: 'POST', body: { phone, reactivate: true } }), 'Account reactivated. Welcome back');
 
         if (!error) el.reactivateBtn.classList.add('hidden');
       });
