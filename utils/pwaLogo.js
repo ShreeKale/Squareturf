@@ -10,7 +10,11 @@ const fs = require('fs');
 const path = require('path');
 
 let sharp = null;
-try { sharp = require('sharp'); } catch (_) { /* optional: npm install sharp */ }
+try {
+  sharp = require('sharp');
+} catch (_) {
+  console.warn('[pwa] "sharp" is not installed, so only PNG logos can be used as the app icon. Run: npm install sharp');
+}
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -60,9 +64,12 @@ async function buildLogoIcon(tenant, size) {
         .toBuffer();
       result = { data, type: 'image/png' };
     } else {
-      const type = sniff(original);
-      if (!type) return null;
-      result = { data: original, type };
+      /* Without sharp the file goes out unchanged, so it must really be a PNG (the manifest says image/png) */
+      if (sniff(original) !== 'image/png') {
+        console.warn(`[pwa] the logo of ${tenant.slug} is not a PNG and "sharp" is missing, so the default icon is used. Run: npm install sharp`);
+        return null;
+      }
+      result = { data: original, type: 'image/png' };
     }
 
     if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value);

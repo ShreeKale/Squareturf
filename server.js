@@ -333,6 +333,10 @@ const pwaRoute = (file, handler) =>
 pwaRoute('manifest.webmanifest', (req, res, tenant, base, color) => {
   const manifest = buildManifest(tenant, color, base);
 
+  /* Android draws the first splash from the icon and this colour: make it the same plain background as the
+     turf's own launch screen (white, or near black for a dark theme) so the two look like one screen */
+  manifest.background_color = themeFor(tenant.theme).mode === 'dark' ? '#0a0a0a' : '#ffffff';
+
   /* The icons come from the owner's logo, so a new logo needs a new address or phones keep the old picture */
   if (tenant.logoUrl && Array.isArray(manifest.icons)) {
     const version = crypto.createHash('md5').update(tenant.logoUrl).digest('hex').slice(0, 8);
