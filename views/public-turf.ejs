@@ -1184,6 +1184,26 @@
     </div>
   </div>
 
+  <!-- Warning before deactivating or deleting an account -->
+  <div id="confirmModal" data-modal class="fixed inset-0 z-[70] hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <div data-confirm-no class="absolute inset-0 bg-neutral-950/70"></div>
+
+    <div id="confirmPanel" tabindex="-1"
+         class="absolute inset-x-0 bottom-0 rounded-t-3xl bg-white p-6 shadow-xl outline-none sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl"
+         style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));">
+      <div id="confirmIcon" class="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700" aria-hidden="true">
+        <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+      </div>
+      <h3 id="confirmTitle" class="mt-4 text-xl font-bold"></h3>
+      <p id="confirmText" class="mt-2 text-sm leading-relaxed text-neutral-600"></p>
+      <ul id="confirmPoints" class="mt-3 hidden list-disc space-y-1 pl-5 text-sm text-neutral-600"></ul>
+      <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" id="confirmNo" data-confirm-no class="rounded-lg px-4 py-3 text-sm font-semibold text-neutral-800 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100">Keep my account</button>
+        <button type="button" id="confirmYes" class="rounded-lg px-4 py-3 text-sm font-semibold text-white"></button>
+      </div>
+    </div>
+  </div>
+
   <!-- Cancellation and refund policy popup (opened from the footer) -->
   <div id="refundModal" data-modal class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="refundTitle">
     <div data-refund-close class="absolute inset-0 bg-neutral-950/60"></div>
@@ -1425,6 +1445,14 @@
         accountModal: $('accountModal'),
         accountPanel: $('accountPanel'),
         accountMessage: $('accountMessage'),
+        confirmModal: $('confirmModal'),
+        confirmPanel: $('confirmPanel'),
+        confirmIcon: $('confirmIcon'),
+        confirmTitle: $('confirmTitle'),
+        confirmText: $('confirmText'),
+        confirmPoints: $('confirmPoints'),
+        confirmYes: $('confirmYes'),
+        confirmNo: $('confirmNo'),
         deactivateBtn: $('deactivateBtn'),
         deleteBtn: $('deleteBtn'),
         deletePhone: $('deletePhone'),
@@ -1815,6 +1843,41 @@
         if (!error) el.reactivateBtn.classList.add('hidden');
       });
 
+      /* ---------- Warning popup (replaces the browser's plain confirm box) ---------- */
+      let confirmDone = null;
+
+      function askConfirm({ title, text, points = [], yes, no, danger = false }) {
+        return new Promise((resolve) => {
+          el.confirmTitle.textContent = title;
+          el.confirmText.textContent = text;
+          el.confirmPoints.replaceChildren(...points.map((point) => {
+            const item = document.createElement('li');
+            item.textContent = point;
+            return item;
+          }));
+          el.confirmPoints.classList.toggle('hidden', !points.length);
+
+          el.confirmYes.textContent = yes;
+          el.confirmNo.textContent = no;
+          el.confirmYes.className = `rounded-lg px-4 py-3 text-sm font-semibold text-white ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-neutral-900 hover:bg-neutral-700'}`;
+          el.confirmIcon.className = `flex h-12 w-12 items-center justify-center rounded-full ${danger ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`;
+
+          confirmDone = resolve;
+          el.confirmModal.classList.remove('hidden');
+          syncScrollLock();
+          el.confirmNo.focus();
+        });
+      }
+
+      function closeConfirm(answer) {
+        el.confirmModal.classList.add('hidden');
+        syncScrollLock();
+        if (confirmDone) { const done = confirmDone; confirmDone = null; done(answer); }
+      }
+
+      el.confirmYes.addEventListener('click', () => closeConfirm(true));
+      el.confirmModal.querySelectorAll('[data-confirm-no]').forEach((node) => node.addEventListener('click', () => closeConfirm(false)));
+
       /* ---------- Manage account: deactivate or delete ---------- */
       function openAccount() {
         if (!customer) return;
@@ -1843,7 +1906,17 @@
       el.accountModal.querySelectorAll('[data-account-close]').forEach((closer) => closer.addEventListener('click', closeAccount));
 
       el.deactivateBtn.addEventListener('click', async () => {
-        if (!window.confirm('Deactivate your account? You will be logged out. You can reactivate it any time by logging in.')) return;
+        const sure = await askConfirm({
+          title: 'Deactivate your account?',
+          text: 'You will be logged out, and you will not be able to log in until you reactivate.',
+          points: [
+            'Your bookings stay as they are.',
+            'To reactivate, log in with your phone number and choose Reactivate.'
+          ],
+          yes: 'Yes, deactivate',
+          no: 'Keep my account'
+        });
+        if (!sure) return;
 
         clearMessage(el.accountMessage);
         el.deactivateBtn.disabled = true;
@@ -1862,7 +1935,22 @@
 
         clearMessage(el.accountMessage);
         if (!phone) return showMessage(el.accountMessage, 'Type your phone number to confirm.');
-        if (!window.confirm('Delete your account permanently? This cannot be undone.')) return;
+        if (phone.replace(/\D/g, '').slice(-10) !== customer.phone) {
+          return showMessage(el.accountMessage, 'That is not the phone number on this account. Type it exactly to confirm.');
+        }
+        const sure = await askConfirm({
+          title: 'Delete your account for good?',
+          text: 'This cannot be undone. You will not be able to get your account back.',
+          points: [
+            'Your account and your reviews are removed.',
+            'Your name, phone and email are erased from your past bookings.',
+            'You can register again later as a new customer.'
+          ],
+          yes: 'Yes, delete everything',
+          no: 'Keep my account',
+          danger: true
+        });
+        if (!sure) return;
 
         el.deleteBtn.disabled = true;
         el.deleteBtn.textContent = 'Deleting…';
@@ -1922,7 +2010,8 @@
       document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;
         setMenu(false);
-        if (!el.authModal.classList.contains('hidden')) closeAuth();
+        if (!el.confirmModal.classList.contains('hidden')) closeConfirm(false);
+        else if (!el.authModal.classList.contains('hidden')) closeAuth();
         else if (!el.accountModal.classList.contains('hidden')) closeAccount();
         else if (!el.historyModal.classList.contains('hidden')) closeHistory();
       });

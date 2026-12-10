@@ -96,7 +96,7 @@
             <p class="font-semibold text-neutral-900"><%= b.reason %></p>
             <p class="mt-0.5 text-sm text-neutral-600"><%= b.text %><%= b.allDay ? ' (whole day)' : '' %></p>
           </div>
-          <form method="post" action="/dashboard/blocks/<%= b._id %>/delete" onsubmit="return confirm('Remove this block? Customers will be able to book these times again.');">
+          <form method="post" action="/dashboard/blocks/<%= b._id %>/delete" data-remove-block data-reason="<%= b.reason %>" data-when="<%= b.text %><%= b.allDay ? ' (whole day)' : '' %>">
             <button type="submit" class="rounded-lg px-3.5 py-2 text-sm font-semibold text-red-700 ring-1 ring-inset ring-red-200 hover:bg-red-50">Remove</button>
           </form>
         </li>
@@ -114,9 +114,61 @@
   <% } %>
 </div>
 
+<!-- Warning before a block is removed -->
+<div id="removeModal" class="fixed inset-0 z-50 hidden" role="alertdialog" aria-modal="true" aria-labelledby="removeTitle" aria-describedby="removeText">
+  <div data-remove-no class="absolute inset-0 bg-neutral-950/60"></div>
+  <div id="removePanel" tabindex="-1" class="absolute left-1/2 top-1/2 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-6 shadow-xl outline-none">
+    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700" aria-hidden="true">
+      <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+    </div>
+    <h2 id="removeTitle" class="mt-4 text-xl font-bold text-neutral-900">Remove this block?</h2>
+    <p id="removeText" class="mt-2 text-sm leading-relaxed text-neutral-600"></p>
+    <div class="mt-3 rounded-xl bg-neutral-50 px-4 py-3 text-sm ring-1 ring-neutral-200">
+      <p id="removeReason" class="font-semibold text-neutral-900"></p>
+      <p id="removeWhen" class="mt-0.5 text-neutral-600"></p>
+    </div>
+    <p class="mt-3 text-sm text-neutral-600">Customers will be able to book these times again straight away, and the reason will disappear from your website.</p>
+    <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <button type="button" data-remove-no class="rounded-lg px-4 py-2.5 text-sm font-semibold text-neutral-800 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100">Keep block</button>
+      <button type="button" id="removeYes" class="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Yes, remove it</button>
+    </div>
+  </div>
+</div>
+
 <script>
   (function () {
     const form = document.getElementById('blockForm');
+
+    /* Ask before a block is removed */
+    const modal = document.getElementById('removeModal');
+    const yes = document.getElementById('removeYes');
+    let pending = null;
+
+    const closeRemove = () => { modal.classList.add('hidden'); document.body.classList.remove('overflow-hidden'); pending = null; };
+
+    document.querySelectorAll('form[data-remove-block]').forEach((f) =>
+      f.addEventListener('submit', (event) => {
+        event.preventDefault();
+        pending = f;
+        document.getElementById('removeText').textContent = 'You are about to remove this block:';
+        document.getElementById('removeReason').textContent = f.dataset.reason;
+        document.getElementById('removeWhen').textContent = f.dataset.when;
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+        document.querySelector('#removePanel [data-remove-no]').focus();
+      })
+    );
+
+    modal.querySelectorAll('[data-remove-no]').forEach((node) => node.addEventListener('click', closeRemove));
+    yes.addEventListener('click', () => {
+      if (!pending) return;
+      const target = pending;
+      yes.disabled = true;
+      yes.textContent = 'Removing…';
+      target.submit(); // submit() skips the listener above, so it goes straight through
+    });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.classList.contains('hidden')) closeRemove(); });
+
     const whole = document.getElementById('wholeDay');
     const timeBox = document.getElementById('timeBox');
     const start = document.getElementById('startDate');
