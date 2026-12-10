@@ -428,6 +428,7 @@ app.get(
 
     const blocks = await getBlocksOn(tenant, date);
 
+    res.set('Cache-Control', 'no-store'); // always fresh: the page polls this to show live changes
     res.json({
       date,
       slots: await getAvailability(tenant, date, blocks),

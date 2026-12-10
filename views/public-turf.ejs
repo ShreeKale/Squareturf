@@ -2481,6 +2481,7 @@
         const date = el.date.value;
         if (!date) return;
 
+        liveToken += 1;
         selectedSlots = [];
         allSlots = [];
         updateSummary();
@@ -2503,6 +2504,7 @@
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || 'Unable to load availability.');
           allSlots = data.slots || [];
+          liveSignature = signatureOf(data);
           showNotices(data.notices || []);
           renderSlots();
         } catch (error) {
@@ -2510,6 +2512,62 @@
         } finally {
           setLoading(false);
         }
+      }
+
+      /* ---------- Live updates ----------
+         Every few seconds (while the page is visible) the slots for the chosen date are fetched again
+         quietly. If someone else booked, cancelled, or the owner blocked or unblocked hours, the grid
+         changes by itself - no reload, no spinner, and the customer's own selection is kept. */
+      const LIVE_MS = 5000;
+      let liveBusy = false;
+      let liveSignature = '';
+      let liveToken = 0; // bumped on every full load, so a slow quiet fetch never overwrites a newer date
+
+      const signatureOf = (data) => JSON.stringify([data.slots || [], data.notices || []]);
+
+      async function refreshSlotsQuietly() {
+        if (PREVIEW || liveBusy || document.hidden || !el.date.value) return;
+        const date = el.date.value;
+        const token = liveToken;
+        liveBusy = true;
+        try {
+          const response = await fetch(
+            `/api/public/${encodeURIComponent(SLUG)}/availability?date=${encodeURIComponent(date)}`,
+            { cache: 'no-store' }
+          );
+          if (!response.ok) return;
+          const data = await response.json();
+          if (token !== liveToken || date !== el.date.value) return; // date changed meanwhile
+          const signature = signatureOf(data);
+          if (signature === liveSignature) return; // nothing changed
+          liveSignature = signature;
+
+          const before = selectedSlots.slice();
+          allSlots = data.slots || [];
+          el.error.classList.add('hidden');
+          showNotices(data.notices || []);
+          renderSlots();
+
+          const lost = before.filter((sel) => !selectedSlots.some((x) => isSameSlot(x, sel)));
+          const stillFuture = lost.filter((sel) => !isPast(sel));
+          if (stillFuture.length) {
+            const names = stillFuture.map((sel) => `${formatTime(sel.startTime)} – ${formatTime(sel.endTime)}`).join(', ');
+            const formOpen = !el.modal.classList.contains('hidden') && !el.formView.classList.contains('hidden');
+            if (formOpen && !selectedSlots.length) closeModal();
+            showError(`${names} ${stillFuture.length > 1 ? 'are' : 'is'} no longer available. Please choose another slot.`);
+          }
+        } catch (error) {
+          /* offline or a hiccup: keep what is on screen and try again next time */
+        } finally {
+          liveBusy = false;
+        }
+      }
+
+      if (!PREVIEW) {
+        setInterval(refreshSlotsQuietly, LIVE_MS);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshSlotsQuietly(); });
+        window.addEventListener('focus', refreshSlotsQuietly);
+        window.addEventListener('online', refreshSlotsQuietly);
       }
 
       /* Remove slots as their time passes while the page stays open */
