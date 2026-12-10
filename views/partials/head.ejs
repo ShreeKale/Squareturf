@@ -13,8 +13,10 @@
   </script>
   <link rel="stylesheet" href="/css/style.css">
 </head>
-<body class="bg-neutral-100 text-neutral-900 antialiased font-sans selection:bg-blue-600 selection:text-white">
+<% const showOwnerNav = typeof ownerNav !== 'undefined' && ownerNav && typeof currentUser !== 'undefined' && currentUser; %>
+<body class="bg-neutral-100 text-neutral-900 antialiased font-sans selection:bg-blue-600 selection:text-white<%= showOwnerNav ? ' has-owner-side' : '' %>">
 
+  <% if (!showOwnerNav) { %>
   <header class="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-neutral-200">
     <nav class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between" aria-label="Main">
 
@@ -41,20 +43,78 @@
       </div>
     </nav>
   </header>
-
-  <% if (typeof ownerNav !== 'undefined' && ownerNav && typeof currentUser !== 'undefined' && currentUser) { %>
-    <!-- Owner menu: shown on the dashboard pages -->
-    <div class="bg-white border-b border-neutral-200">
-      <nav class="max-w-6xl mx-auto px-5 flex gap-1 overflow-x-auto py-2 text-sm font-medium" style="scrollbar-width: none;" aria-label="Owner menu">
-        <% [['/dashboard', 'Overview'], ['/dashboard/bookings', 'Bookings'], ['/dashboard/blocks', 'Blocked slots'], ['/dashboard/hero', 'Hero images'], ['/dashboard/website', 'Website settings']].forEach(([href, label]) => {
-             const here = href === '/dashboard' ? navPath === '/dashboard' || navPath === '/dashboard/' : navPath === href || navPath.indexOf(href + '/') === 0; %>
-          <a href="<%= href %>" <%- here ? 'aria-current="page"' : '' %> class="shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 transition-colors <%= here ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900' %>"><%= label %></a>
-        <% }) %>
-      </nav>
-    </div>
   <% } %>
 
-  <main class="<%= (typeof fullWidth !== 'undefined' && fullWidth) ? '' : 'max-w-6xl mx-auto px-5 py-8' %> min-h-[75vh]">
+  <% if (showOwnerNav) { %>
+    <!-- Owner menu on the dashboard pages: a left sidebar on computers, a bottom tab bar on phones -->
+    <style>
+      @media (min-width: 1024px) { body.has-owner-side footer { margin-left: 5rem; } }
+      @media (min-width: 1280px) { body.has-owner-side footer { margin-left: 16rem; } }
+      @media (max-width: 1023.98px) { body.has-owner-side { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom)); } }
+    </style>
+    <%
+      const ownerLinks = [
+        ['/dashboard', 'Overview', 'Overview', '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'],
+        ['/dashboard/bookings', 'Bookings', 'Bookings', '<rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M8 2v4M16 2v4M3 10h18"/>'],
+        ['/dashboard/blocks', 'Blocked slots', 'Blocks', '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>'],
+        ['/dashboard/hero', 'Hero images', 'Hero', '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/>'],
+        ['/dashboard/website', 'Website settings', 'Settings', '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>']
+      ];
+      const isHere = (href) => href === '/dashboard' ? navPath === '/dashboard' || navPath === '/dashboard/' : navPath === href || navPath.indexOf(href + '/') === 0;
+    %>
+
+    <!-- Computers: left rail like Instagram or X. Icons only on laptops, icons and names on wide screens. -->
+    <aside class="fixed inset-y-0 left-0 z-40 hidden w-20 flex-col border-r border-neutral-200 bg-white px-3 py-4 lg:flex xl:w-64 xl:px-4" aria-label="Owner menu">
+      <a href="/" aria-label="SquareTurf home" class="mb-4 flex items-center gap-2.5 rounded-xl px-2 py-2 xl:px-3">
+        <img src="/img/WhatsApp_Image_2026-11-22_at_15.19.58-removebg-preview.png" alt="" width="40" height="40" class="h-10 w-10 shrink-0 object-contain">
+        <img src="/img/SQUIRE%20Futuristic%20White%20Wordmark.png" alt="SquareTurf" height="32" class="hidden h-7 w-auto object-contain object-left brightness-0 xl:block">
+      </a>
+
+      <nav class="flex flex-1 flex-col gap-1 overflow-y-auto text-[15px] font-medium">
+        <% ownerLinks.forEach(([href, label, short, svg]) => { const here = isHere(href); %>
+          <a href="<%= href %>" title="<%= label %>" aria-label="<%= label %>" <%- here ? 'aria-current="page"' : '' %> class="flex items-center justify-center gap-4 rounded-full p-3 transition-colors xl:justify-start xl:px-4 <%= here ? 'bg-neutral-900 font-semibold text-white' : 'text-neutral-700 hover:bg-neutral-100' %>">
+            <svg class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- svg %></svg>
+            <span class="hidden xl:inline"><%= label %></span>
+          </a>
+        <% }) %>
+      </nav>
+
+      <form method="post" action="/logout" class="border-t border-neutral-200 pt-3">
+        <button type="submit" title="Log out" aria-label="Log out" class="flex w-full items-center justify-center gap-4 rounded-full p-3 text-[15px] font-medium text-red-700 transition-colors hover:bg-red-50 xl:justify-start xl:px-4">
+          <svg class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          <span class="hidden xl:inline">Log out</span>
+        </button>
+      </form>
+    </aside>
+
+    <!-- Phones and tablets: tab bar fixed to the bottom of the screen -->
+    <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 backdrop-blur lg:hidden" style="padding-bottom: env(safe-area-inset-bottom);" aria-label="Owner menu">
+      <ul class="mx-auto grid max-w-xl grid-cols-6">
+        <% ownerLinks.forEach(([href, label, short, svg]) => { const here = isHere(href); %>
+          <li>
+            <a href="<%= href %>" aria-label="<%= label %>" <%- here ? 'aria-current="page"' : '' %> class="flex flex-col items-center gap-1 px-0.5 pb-2 pt-2.5 text-[10.5px] font-semibold transition-colors <%= here ? 'text-neutral-900' : 'text-neutral-500' %>">
+              <span class="flex h-7 w-11 items-center justify-center rounded-full transition-colors <%= here ? 'bg-neutral-900 text-white' : '' %>">
+                <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- svg %></svg>
+              </span>
+              <%= short %>
+            </a>
+          </li>
+        <% }) %>
+        <li>
+          <form method="post" action="/logout">
+            <button type="submit" aria-label="Log out" class="flex w-full flex-col items-center gap-1 px-0.5 pb-2 pt-2.5 text-[10.5px] font-semibold text-red-600">
+              <span class="flex h-7 w-11 items-center justify-center">
+                <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+              </span>
+              Log out
+            </button>
+          </form>
+        </li>
+      </ul>
+    </nav>
+  <% } %>
+
+  <main class="<%= (typeof fullWidth !== 'undefined' && fullWidth) ? (showOwnerNav ? 'lg:ml-20 xl:ml-64' : '') : (showOwnerNav ? 'max-w-6xl mx-auto lg:mx-0 lg:ml-20 xl:ml-64 px-5 py-8' : 'max-w-6xl mx-auto px-5 py-8') %> min-h-[75vh]">
     <% if (typeof flash !== 'undefined' && flash) { %>
       <div class="<%= (typeof fullWidth !== 'undefined' && fullWidth) ? 'max-w-6xl mx-auto px-5 pt-5' : 'mb-5' %>">
         <div role="status" class="rounded-lg bg-white border border-neutral-300 p-3 text-neutral-800"><%= flash %></div>
