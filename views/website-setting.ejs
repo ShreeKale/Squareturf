@@ -12,14 +12,26 @@
   const sections = [['business', 'Business'], ['location', 'Location'], ['ground', 'Ground'], ['pricing', 'Hours & pricing'], ['website', 'Website'], ['links', 'Links & policy']];
 %>
 
-<div class="mx-auto max-w-4xl">
+<style>
+  /* Phone layout guard: nothing on this page may be wider than the screen */
+  #settingsPage { overflow-x: clip; }
+  #settingsForm, #settingsForm section { min-width: 0; }
+  #settingsForm .grid > *, #settingsForm .flex > * { min-width: 0; }   /* lets grid and flex children shrink instead of pushing the page wider */
+  #settingsForm :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { max-width: 100%; min-width: 0; }
+  #settingsForm :is(input[type="time"], input[type="date"], input[type="number"], input[type="file"]) { min-width: 0; width: 100%; }
+  #settingsForm :is(img, video, canvas, iframe, svg:not([class*="h-"])) { max-width: 100%; }
+  #settingsForm table { display: block; max-width: 100%; overflow-x: auto; }
+  #settingsForm :is(p, span, label, legend, a, h2, h3) { overflow-wrap: break-word; }
+</style>
+
+<div id="settingsPage" class="mx-auto max-w-4xl">
   <div class="mb-6">
     <a href="/dashboard" class="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900">
       <i data-lucide="arrow-left" class="h-4 w-4"></i>Dashboard
     </a>
     <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="text-3xl font-extrabold tracking-tight text-neutral-900">Website settings</h1>
+        <h1 class="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">Website settings</h1>
         <p class="mt-1 text-neutral-600">Change anything you entered while signing up. Your website updates as soon as you save.</p>
       </div>
       <a href="<%= siteUrlFor(tenant.slug) %>" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-neutral-700 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-50">
@@ -43,7 +55,7 @@
     <div role="status" class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"><%= flash %></div>
   <% } %>
 
-  <form method="post" action="/dashboard/website" enctype="multipart/form-data" class="space-y-6">
+  <form id="settingsForm" method="post" action="/dashboard/website" enctype="multipart/form-data" class="space-y-6">
 
     <!-- Business -->
     <section id="business" class="<%= card %>">
@@ -56,11 +68,11 @@
         <div class="sm:col-span-2">
           <label for="slug" class="<%= labelCls %>">Website address</label>
           <div class="mt-1.5 flex items-stretch overflow-hidden rounded-lg border border-neutral-300 bg-white focus-within:border-blue-600 focus-within:ring-4 focus-within:ring-blue-100">
-            <% if (!useSubdomains) { %><span class="flex items-center bg-neutral-50 px-3.5 text-sm text-neutral-500"><%= siteLabelFor('') %></span><% } %>
+            <% if (!useSubdomains) { %><span class="flex min-w-0 max-w-[55%] items-center truncate bg-neutral-50 px-3 text-xs text-neutral-500 sm:max-w-none sm:px-3.5 sm:text-sm" title="<%= siteLabelFor('') %>"><%= siteLabelFor('') %></span><% } %>
             <input id="slug" name="slug" required minlength="3" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false"
                    value="<%= v.slug || '' %>" data-original="<%= tenant.slug %>"
                    class="min-w-0 flex-1 border-0 bg-transparent px-3.5 py-3 text-sm text-neutral-900 outline-none placeholder:text-neutral-400">
-            <% if (useSubdomains) { %><span class="flex items-center bg-neutral-50 px-3.5 text-sm text-neutral-500">.<%= baseDomain %></span><% } %>
+            <% if (useSubdomains) { %><span class="flex min-w-0 max-w-[50%] items-center truncate bg-neutral-50 px-3 text-xs text-neutral-500 sm:max-w-none sm:px-3.5 sm:text-sm" title=".<%= baseDomain %>">.<%= baseDomain %></span><% } %>
           </div>
           <p id="slugStatus" class="<%= hintCls %>" aria-live="polite">Changing this changes your website link, so share the new link with your customers.</p>
         </div>
@@ -109,7 +121,7 @@
 
       <fieldset class="mt-6">
         <legend class="<%= labelCls %>">Ground size</legend>
-        <div class="mt-1 grid grid-cols-[1fr_1fr_auto] gap-3">
+        <div class="mt-1 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,5.5rem)] gap-2 sm:gap-3">
           <label class="text-xs font-medium text-neutral-600">Length
             <input type="number" name="length" min="1" max="1000" step="any" inputmode="decimal" placeholder="100" value="<%= v.length || '' %>" class="<%= inputCls %> !mt-1">
           </label>
@@ -171,13 +183,13 @@
         <section class="p-5 sm:p-6">
           <h2 class="text-base font-bold text-neutral-900">Colour theme</h2>
           <p class="mt-0.5 text-sm text-neutral-500">Buttons and highlights on your website use this colour. Dark gives your whole website a dark look.</p>
-          <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div class="mt-4 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:grid-cols-3">
             <% Object.entries(themes).forEach(([key, theme]) => { %>
               <label class="cursor-pointer">
                 <input type="radio" name="theme" value="<%= key %>" class="peer sr-only" <%= v.theme === key ? 'checked' : '' %>>
                 <span class="flex items-center gap-3 rounded-xl p-3 ring-1 ring-neutral-300 transition-colors hover:bg-neutral-50 peer-checked:bg-neutral-50 peer-checked:ring-2 peer-checked:ring-neutral-900 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600">
                   <span class="h-8 w-8 shrink-0 rounded-full ring-1 ring-inset ring-black/10" style="background: <%= theme.mode === 'dark' ? 'linear-gradient(135deg, #171717 50%, ' + theme.colors[600] + ' 50%)' : theme.colors[600] %>"></span>
-                  <span class="text-sm font-semibold text-neutral-800"><%= theme.label %></span>
+                  <span class="min-w-0 truncate text-sm font-semibold text-neutral-800"><%= theme.label %></span>
                 </span>
               </label>
             <% }) %>

@@ -212,7 +212,7 @@
 <html lang="en" class="scroll-smooth" data-mode="<%= themeMode %>" data-theme="<%= themeKey %>">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title><%= name %> | SquareTurf</title>
 
   <% if (canInstall) { %>
@@ -225,6 +225,20 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="<%= name %>">
   <% } %>
+
+  <script>
+    /* No zoom on this website. The viewport tag and touch-action cover most phones;
+       these cover iPhone pinch (it ignores user-scalable) and pinch or Ctrl + wheel on a computer. */
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (type) {
+      document.addEventListener(type, function (event) { event.preventDefault(); });
+    });
+    document.addEventListener('touchmove', function (event) {
+      if (event.touches && event.touches.length > 1) event.preventDefault();
+    }, { passive: false });
+    document.addEventListener('wheel', function (event) {
+      if (event.ctrlKey) event.preventDefault();
+    }, { passive: false });
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -275,6 +289,8 @@
       .tab--active { @apply bg-white text-neutral-900 shadow-sm; }
 
       /* Rows inside the user card */
+      /* No pinch or double-tap zoom on this website (scrolling and swiping still work) */
+      html, body { touch-action: pan-x pan-y; }
       .menu-item { @apply flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-200 hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600; }
 
       /* Banner carousel */
