@@ -340,7 +340,12 @@ pwaRoute('manifest.webmanifest', (req, res, tenant, base, color) => {
   /* The icons come from the owner's logo, so a new logo needs a new address or phones keep the old picture */
   if (tenant.logoUrl && Array.isArray(manifest.icons)) {
     const version = crypto.createHash('md5').update(tenant.logoUrl).digest('hex').slice(0, 8);
-    manifest.icons = manifest.icons.map((icon) => ({ ...icon, src: `${icon.src}${String(icon.src).includes('?') ? '&' : '?'}v=${version}` }));
+
+    /* Every icon, whatever its original address, is served from the logo route (see icon-:size.png below) */
+    manifest.icons = manifest.icons.map((icon) => {
+      const size = parseInt(icon.sizes, 10);
+      return { ...icon, type: 'image/png', src: `${base}/icon-${ALLOWED_ICON_SIZES.has(size) ? size : 512}.png?v=${version}` };
+    });
   }
 
   res.type('application/manifest+json').send(JSON.stringify(manifest));
