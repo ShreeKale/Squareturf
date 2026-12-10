@@ -388,6 +388,7 @@ app.get(
       tenant,
       theme: themeFor(tenant.theme),
       homeUrl: pwaBaseFor(req, tenant) || '/',
+      embed: req.query.embed === '1', // shown inside the turf page's popup: no "Back" link
       updated: 'December 2026'
     });
   })

@@ -92,7 +92,7 @@
 
   /* Privacy policy page of this turf website (on the preview it only shows the link) */
   const privacyUrl = locals.preview ? '#' : `${locals.pwaBase || ''}/privacy`;
-  const privacyTarget = locals.preview ? '' : ' target="_blank" rel="noopener"';
+  const privacyTarget = ''; // privacy links open in a popup on this page (see privacyModal), never a new browser tab
 
   /* Facilities */
   const defaultServices = [
@@ -1012,7 +1012,7 @@
           <% if (mapUrl) { %><a href="#location" class="hover:text-blue-700">Location</a><% } %>
           <% if (hasContact) { %><a href="#contact" class="hover:text-blue-700">Contact</a><% } %>
           <button type="button" data-refund-open class="text-left hover:text-blue-700">Refund policy</button>
-          <a href="<%= privacyUrl %>" class="hover:text-blue-700">Privacy policy</a>
+          <a href="<%= privacyUrl %>" data-privacy-open class="hover:text-blue-700">Privacy policy</a>
         </nav>
 
         <div class="flex items-center gap-3">
@@ -1170,7 +1170,7 @@
         <div id="loginMessage" class="hidden rounded-lg px-4 py-3 text-sm" role="status" aria-live="polite"></div>
         <button id="reactivateBtn" type="button" class="hidden w-full rounded-lg border border-blue-600 px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50">Reactivate my account</button>
         <button id="loginSubmit" type="submit" class="btn-dark">Log in</button>
-        <p class="text-center text-xs text-neutral-500">By logging in you agree to our <a href="<%= privacyUrl %>"<%- privacyTarget %> class="font-semibold underline hover:text-blue-700">Privacy policy</a>.</p>
+        <p class="text-center text-xs text-neutral-500">By logging in you agree to our <a href="<%= privacyUrl %>" data-privacy-open class="font-semibold underline hover:text-blue-700">Privacy policy</a>.</p>
       </form>
 
       <!-- New customers: name, phone and email -->
@@ -1180,7 +1180,7 @@
         <input id="registerEmail" type="email" maxlength="120" autocomplete="email" aria-label="Email address" placeholder="Email address" class="field">
         <label class="flex cursor-pointer items-start gap-2.5 text-sm text-neutral-600">
           <input id="registerAgree" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded border-neutral-300 text-blue-600 focus:ring-blue-600">
-          <span>I have read and agree to the <a href="<%= privacyUrl %>"<%- privacyTarget %> class="font-semibold underline hover:text-blue-700">Privacy policy</a>.</span>
+          <span>I have read and agree to the <a href="<%= privacyUrl %>" data-privacy-open class="font-semibold underline hover:text-blue-700">Privacy policy</a>.</span>
         </label>
         <div id="registerMessage" class="hidden rounded-lg px-4 py-3 text-sm" role="status" aria-live="polite"></div>
         <button id="registerSubmit" type="submit" class="btn-dark">Create account</button>
@@ -1257,6 +1257,24 @@
           <button type="button" id="deleteBtn" class="mt-3 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60">Delete my account permanently</button>
         </section>
       </div>
+    </div>
+  </div>
+
+  <!-- Privacy policy popup: stays inside the app, so no browser bar appears -->
+  <div id="privacyModal" data-modal class="fixed inset-0 z-[80] hidden" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+    <div data-privacy-close class="absolute inset-0 bg-neutral-950/70"></div>
+
+    <div id="privacyPanel" tabindex="-1"
+         class="absolute inset-x-0 bottom-0 flex h-[88vh] flex-col rounded-t-3xl bg-white shadow-xl outline-none sm:inset-auto sm:left-1/2 sm:top-1/2 sm:h-[85vh] sm:w-full sm:max-w-2xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
+      <div class="flex items-center justify-between gap-4 border-b border-neutral-200 px-5 py-4 sm:px-6">
+        <h3 id="privacyTitle" class="text-lg font-bold">Privacy policy</h3>
+        <button type="button" data-privacy-close aria-label="Close"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+          <%- icon('close') %>
+        </button>
+      </div>
+      <iframe id="privacyFrame" title="Privacy policy" class="w-full flex-1 rounded-b-3xl border-0 bg-transparent"
+              style="padding-bottom: env(safe-area-inset-bottom, 0px);"></iframe>
     </div>
   </div>
 
@@ -1521,6 +1539,9 @@
         accountModal: $('accountModal'),
         accountPanel: $('accountPanel'),
         accountMessage: $('accountMessage'),
+        privacyModal: $('privacyModal'),
+        privacyPanel: $('privacyPanel'),
+        privacyFrame: $('privacyFrame'),
         confirmModal: $('confirmModal'),
         confirmPanel: $('confirmPanel'),
         confirmIcon: $('confirmIcon'),
@@ -1919,6 +1940,35 @@
         if (!error) el.reactivateBtn.classList.add('hidden');
       });
 
+      /* ---------- Privacy policy popup ---------- */
+      function openPrivacy(url) {
+        if (!el.privacyFrame.getAttribute('src')) {
+          el.privacyFrame.src = url + (url.includes('?') ? '&' : '?') + 'embed=1';
+        }
+        el.privacyModal.classList.remove('hidden');
+        syncScrollLock();
+        el.privacyPanel.focus();
+      }
+
+      function closePrivacy() {
+        el.privacyModal.classList.add('hidden');
+        syncScrollLock();
+      }
+
+      document.querySelectorAll('[data-privacy-open]').forEach((link) =>
+        link.addEventListener('click', (event) => {
+          const url = link.getAttribute('href');
+          if (event.ctrlKey || event.metaKey || event.shiftKey || !url || url === '#') {
+            if (url === '#') event.preventDefault(); // the owner's preview has no policy page
+            return;
+          }
+          event.preventDefault();
+          setMenu(false);
+          openPrivacy(url);
+        })
+      );
+      el.privacyModal.querySelectorAll('[data-privacy-close]').forEach((node) => node.addEventListener('click', closePrivacy));
+
       /* ---------- Warning popup (replaces the browser's plain confirm box) ---------- */
       let confirmDone = null;
 
@@ -2086,7 +2136,8 @@
       document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;
         setMenu(false);
-        if (!el.confirmModal.classList.contains('hidden')) closeConfirm(false);
+        if (!el.privacyModal.classList.contains('hidden')) closePrivacy();
+        else if (!el.confirmModal.classList.contains('hidden')) closeConfirm(false);
         else if (!el.authModal.classList.contains('hidden')) closeAuth();
         else if (!el.accountModal.classList.contains('hidden')) closeAccount();
         else if (!el.historyModal.classList.contains('hidden')) closeHistory();
