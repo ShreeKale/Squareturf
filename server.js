@@ -6,6 +6,7 @@ const session = require('express-session');
 const MongoStore = require('connect-mongo');
 const morgan = require('morgan');
 const path = require('path');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 
 const User = require('./models/User');
@@ -41,6 +42,7 @@ const { isOperatingDay, nextStepPath } = require('./utils/onboarding');
 const { themeFor } = require('./utils/themes');
 const { priceForSlot, priceSummary } = require('./utils/pricing');
 const { ALLOWED_ICON_SIZES, SERVICE_WORKER, buildIcon, buildManifest } = require('./utils/pwa');
+const { buildLogoIcon } = require('./utils/pwaLogo');
 const { startEmailVerification, initMail } = require('./utils/mailer');
 const bookingMail = require('./utils/bookingEmails');
 const { blocksSlot, publicView: blockView, describeBlock } = require('./utils/blocks');
@@ -324,21 +326,33 @@ const pwaRoute = (file, handler) =>
       if (!tenant) return res.status(404).end();
 
       res.set('Cache-Control', 'public, max-age=0, must-revalidate');
-      handler(req, res, tenant, pwaBaseFor(req, tenant), themeFor(tenant.theme).colors[600]);
+      await handler(req, res, tenant, pwaBaseFor(req, tenant), themeFor(tenant.theme).colors[600]);
     })
   );
 
 pwaRoute('manifest.webmanifest', (req, res, tenant, base, color) => {
-  res.type('application/manifest+json').send(JSON.stringify(buildManifest(tenant, color, base)));
+  const manifest = buildManifest(tenant, color, base);
+
+  /* The icons come from the owner's logo, so a new logo needs a new address or phones keep the old picture */
+  if (tenant.logoUrl && Array.isArray(manifest.icons)) {
+    const version = crypto.createHash('md5').update(tenant.logoUrl).digest('hex').slice(0, 8);
+    manifest.icons = manifest.icons.map((icon) => ({ ...icon, src: `${icon.src}${String(icon.src).includes('?') ? '&' : '?'}v=${version}` }));
+  }
+
+  res.type('application/manifest+json').send(JSON.stringify(manifest));
 });
 
 pwaRoute('sw.js', (req, res) => {
   res.type('application/javascript').send(SERVICE_WORKER);
 });
 
-pwaRoute('icon-:size.png', (req, res, tenant, base, color) => {
+pwaRoute('icon-:size.png', async (req, res, tenant, base, color) => {
   const size = Number(req.params.size);
   if (!ALLOWED_ICON_SIZES.has(size)) return res.status(404).end();
+
+  /* The turf's own logo if it has one, otherwise the generated icon */
+  const logoIcon = await buildLogoIcon(tenant, size);
+  if (logoIcon) return res.set('Cache-Control', 'public, max-age=86400').type(logoIcon.type).send(logoIcon.data);
 
   res.set('Cache-Control', 'public, max-age=86400').type('image/png').send(buildIcon(size, color));
 });

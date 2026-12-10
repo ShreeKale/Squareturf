@@ -226,6 +226,38 @@
     <meta name="apple-mobile-web-app-title" content="<%= name %>">
   <% } %>
 
+  <% if (canInstall) { %>
+    <script>
+      /* Opened from the home screen (installed app): show the launch screen once per launch, until the page has loaded */
+      try {
+        var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        if (standalone && !sessionStorage.getItem('st-launched')) {
+          sessionStorage.setItem('st-launched', '1');
+          document.documentElement.classList.add('show-launch');
+          window.__launchAt = Date.now();
+        }
+      } catch (e) {}
+    </script>
+    <style>
+      #launchScreen { display: none; }
+      html.show-launch #launchScreen {
+        position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 1.5rem; padding: 2rem; text-align: center; background: #ffffff; color: #171717;
+        transition: opacity .4s ease, visibility .4s ease;
+        animation: launchFailsafe .4s ease 5s forwards;   /* never stays longer than 5 seconds, even if the page is slow */
+      }
+      html[data-mode="dark"].show-launch #launchScreen { background: #0a0a0a; color: #f5f5f5; }
+      html.show-launch #launchScreen.is-leaving { opacity: 0; visibility: hidden; }
+      #launchScreen .launch-logo { width: 9rem; height: 9rem; border-radius: 2rem; object-fit: contain; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+      #launchScreen .launch-initial { width: 9rem; height: 9rem; border-radius: 2rem; display: flex; align-items: center; justify-content: center; font-size: 4.5rem; font-weight: 800; color: #fff; }
+      #launchScreen .launch-name { max-width: 20ch; font-size: clamp(2rem, 9vw, 3rem); line-height: 1.1; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
+      #launchScreen .launch-bar { width: 7rem; height: .25rem; border-radius: 9999px; overflow: hidden; background: rgba(127,127,127,.25); }
+      #launchScreen .launch-bar::after { content: ""; display: block; height: 100%; width: 40%; border-radius: inherit; background: var(--launch-accent, #2563eb); animation: launchSlide 1.1s ease-in-out infinite; }
+      @keyframes launchSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+      @keyframes launchFailsafe { to { opacity: 0; visibility: hidden; } }
+    </style>
+  <% } %>
+
   <script>
     /* No zoom on this website. The viewport tag and touch-action cover most phones;
        these cover iPhone pinch (it ignores user-scalable) and pinch or Ctrl + wheel on a computer. */
@@ -402,6 +434,34 @@
 </head>
 
 <body class="bg-neutral-100 font-sans text-neutral-900 antialiased selection:bg-blue-600 selection:text-white">
+
+  <% if (canInstall) { %>
+    <!-- Launch screen of the installed app: the turf's own logo and name (hidden in a normal browser tab) -->
+    <div id="launchScreen" style="--launch-accent: <%= themeColor %>;" role="status" aria-label="Opening <%= name %>">
+      <% if (tenant.logoUrl) { %>
+        <img src="<%= tenant.logoUrl %>" alt="" class="launch-logo">
+      <% } else { %>
+        <div class="launch-initial" style="background: <%= themeColor %>;" aria-hidden="true"><%= String(name).trim().charAt(0).toUpperCase() %></div>
+      <% } %>
+      <p class="launch-name"><%= name %></p>
+      <div class="launch-bar" aria-hidden="true"></div>
+    </div>
+    <script>
+      (function () {
+        var screen = document.getElementById('launchScreen');
+        if (!screen || !document.documentElement.classList.contains('show-launch')) return;
+
+        function leave() {
+          var wait = Math.max(0, 900 - (Date.now() - (window.__launchAt || Date.now()))); // show it for at least a moment
+          setTimeout(function () {
+            screen.classList.add('is-leaving');
+            setTimeout(function () { screen.remove(); document.documentElement.classList.remove('show-launch'); }, 450);
+          }, wait);
+        }
+        if (document.readyState === 'complete') leave(); else window.addEventListener('load', leave);
+      })();
+    </script>
+  <% } %>
 
   <% if (isPreview) { %>
     <p class="bg-neutral-900 px-4 py-2 text-center text-xs font-medium text-white">Preview: your website is not live yet</p>
