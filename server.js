@@ -207,7 +207,10 @@ async function getSessionCustomer(req, tenant) {
   const id = (req.session.customers || {})[String(tenant._id)];
 
   if (!id || !mongoose.isValidObjectId(id)) return null;
-  return Customer.findOne({ _id: id, tenant: tenant._id }).lean();
+  const customer = await Customer.findOne({ _id: id, tenant: tenant._id }).lean();
+
+  /* A deactivated account is not logged in, even from an older session */
+  return customer && customer.active !== false ? customer : null;
 }
 
 function setSessionCustomer(req, tenant, customer) {
@@ -605,6 +608,17 @@ app.post(
       });
     }
 
+    /* Deactivated: the customer must choose to reactivate (the website asks and sends reactivate: true) */
+    if (customer.active === false) {
+      if (req.body.reactivate !== true) {
+        return res.status(403).json({
+          message: 'This account is deactivated. You can reactivate it and log in.',
+          code: 'deactivated'
+        });
+      }
+      await Customer.updateOne({ _id: customer._id }, { active: true, deactivatedAt: null });
+    }
+
     setSessionCustomer(req, req.turf, customer);
     res.json({ customer: toCustomerView(customer) });
   })
@@ -617,6 +631,73 @@ app.post(
     clearSessionCustomer(req, req.turf);
     res.json({ ok: true });
   }
+);
+
+/* Deactivate: the account is switched off and the customer is logged out. Bookings and reviews stay.
+   Logging in again (and choosing Reactivate) switches it back on. */
+app.post(
+  '/api/public/:slug/customer/deactivate',
+  customerLimiter,
+  loadPublicTurf,
+  asyncHandler(async (req, res) => {
+    const customer = await getSessionCustomer(req, req.turf);
+
+    if (!customer) return res.status(401).json({ message: 'Please log in first.' });
+
+    await Customer.updateOne({ _id: customer._id }, { active: false, deactivatedAt: new Date() });
+    clearSessionCustomer(req, req.turf);
+
+    res.json({ ok: true });
+  })
+);
+
+/* Delete: the account and the customer's reviews are removed for good. The turf keeps its past bookings
+   (dates, hours and amounts are its accounts) but the name, phone and email on them are erased.
+   Upcoming bookings must be cancelled first. */
+app.post(
+  '/api/public/:slug/customer/delete',
+  customerLimiter,
+  loadPublicTurf,
+  asyncHandler(async (req, res) => {
+    const customer = await getSessionCustomer(req, req.turf);
+
+    if (!customer) return res.status(401).json({ message: 'Please log in first.' });
+
+    /* Typing the phone number is the confirmation, so a stray tap cannot delete an account */
+    if (normalizePhone(req.body.phone) !== customer.phone) {
+      return res.status(400).json({ message: 'Type your phone number exactly to confirm.' });
+    }
+
+    const bookings = await Booking.find({
+      tenant: req.turf._id,
+      customer: customer._id,
+      status: { $in: ['pending', 'confirmed'] }
+    })
+      .select('date startTime endTime status')
+      .lean();
+    const upcoming = bookings.filter(isUpcomingActive);
+
+    if (upcoming.length) {
+      return res.status(409).json({
+        message:
+          `You have ${upcoming.length} upcoming booking${upcoming.length === 1 ? '' : 's'}. ` +
+          'Cancel them in My bookings first (or contact the turf for paid ones), then delete your account.',
+        code: 'upcoming_bookings'
+      });
+    }
+
+    await Promise.all([
+      Booking.updateMany(
+        { tenant: req.turf._id, customer: customer._id },
+        { $set: { customer: null, customerName: 'Deleted customer', customerPhone: '-', customerEmail: '' } }
+      ),
+      Review.deleteMany({ tenant: req.turf._id, customer: customer._id })
+    ]);
+    await Customer.deleteOne({ _id: customer._id, tenant: req.turf._id });
+
+    clearSessionCustomer(req, req.turf);
+    res.json({ ok: true });
+  })
 );
 
 /* A customer may cancel their own booking while it is active, not yet started and not paid.

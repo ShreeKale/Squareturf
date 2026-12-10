@@ -61,6 +61,7 @@
     logout:   '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
     pin:      '<path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     close:    '<path d="M18 6 6 18M6 6l12 12"/>',
+    user:     '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     moon:     '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
     sun:      '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
     clock:    '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
@@ -562,6 +563,9 @@
             </ul>
 
             <div class="border-t border-neutral-200 pt-1">
+              <button type="button" id="accountOpen" role="menuitem" class="menu-item">
+                <span class="text-neutral-500"><%- icon('user') %></span>Manage account
+              </button>
               <button type="button" id="logoutBtn" role="menuitem" class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800">
                 <span><%- icon('logout') %></span>Log out
               </button>
@@ -1088,6 +1092,7 @@
       <form id="loginForm" class="mt-5 space-y-3" novalidate>
         <input id="loginPhone" type="tel" inputmode="numeric" maxlength="20" autocomplete="tel" aria-label="Phone number" placeholder="Phone number" class="field">
         <div id="loginMessage" class="hidden rounded-lg px-4 py-3 text-sm" role="status" aria-live="polite"></div>
+        <button id="reactivateBtn" type="button" class="hidden w-full rounded-lg border border-blue-600 px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50">Reactivate my account</button>
         <button id="loginSubmit" type="submit" class="btn-dark">Log in</button>
         <p class="text-center text-xs text-neutral-500">By logging in you agree to our <a href="<%= privacyUrl %>"<%- privacyTarget %> class="font-semibold underline hover:text-blue-700">Privacy policy</a>.</p>
       </form>
@@ -1136,6 +1141,45 @@
           <a href="#booking" data-history-close class="mt-4 inline-flex rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Book a slot</a>
         </div>
         <ul id="historyList" class="space-y-3"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage account: deactivate or delete -->
+  <div id="accountModal" data-modal class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <div data-account-close class="absolute inset-0 bg-neutral-950/60"></div>
+
+    <div id="accountPanel" tabindex="-1"
+         class="absolute inset-x-0 bottom-0 flex max-h-[92vh] flex-col rounded-t-3xl bg-white shadow-xl outline-none sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
+      <div class="flex items-start justify-between gap-4 border-b border-neutral-200 p-5 sm:px-6">
+        <div>
+          <h3 id="accountTitle" class="text-xl font-bold">Manage account</h3>
+          <p class="mt-0.5 text-sm text-neutral-500">Your account on <%= tenant.name %></p>
+        </div>
+        <button type="button" data-account-close aria-label="Close"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+          <%- icon('close') %>
+        </button>
+      </div>
+
+      <div class="space-y-4 overflow-y-auto p-5 sm:p-6" style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));">
+        <div id="accountMessage" class="hidden" role="status" aria-live="polite"></div>
+
+        <!-- Deactivate -->
+        <section class="rounded-2xl border border-neutral-200 p-4">
+          <h4 class="font-bold">Deactivate account</h4>
+          <p class="mt-1 text-sm text-neutral-600">Take a break. You are logged out and cannot log in until you reactivate. Your bookings stay as they are, and you can reactivate any time by logging in with your phone number.</p>
+          <button type="button" id="deactivateBtn" class="mt-3 rounded-lg px-4 py-2.5 text-sm font-semibold text-neutral-800 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100">Deactivate my account</button>
+        </section>
+
+        <!-- Delete -->
+        <section class="rounded-2xl border border-red-200 p-4">
+          <h4 class="font-bold text-red-700">Delete account</h4>
+          <p class="mt-1 text-sm text-neutral-600">This cannot be undone. Your account and your reviews are removed, and your name, phone and email are erased from your past bookings. The turf keeps only the dates and amounts for its records. Upcoming bookings must be cancelled first.</p>
+          <label for="deletePhone" class="mt-3 block text-sm font-medium text-neutral-800">Type your phone number to confirm</label>
+          <input id="deletePhone" type="tel" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="Your phone number" class="field mt-1.5">
+          <button type="button" id="deleteBtn" class="mt-3 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60">Delete my account permanently</button>
+        </section>
       </div>
     </div>
   </div>
@@ -1377,6 +1421,14 @@
         cardEmail: $('cardEmail'),
         historyOpen: $('historyOpen'),
         logoutBtn: $('logoutBtn'),
+        accountOpen: $('accountOpen'),
+        accountModal: $('accountModal'),
+        accountPanel: $('accountPanel'),
+        accountMessage: $('accountMessage'),
+        deactivateBtn: $('deactivateBtn'),
+        deleteBtn: $('deleteBtn'),
+        deletePhone: $('deletePhone'),
+        reactivateBtn: $('reactivateBtn'),
 
         authModal: $('authModal'),
         authPanel: $('authPanel'),
@@ -1567,6 +1619,7 @@
         if (customer) return;
         clearMessage(el.loginMessage);
         clearMessage(el.registerMessage);
+        el.reactivateBtn.classList.add('hidden');
         el.authModal.classList.remove('hidden');
         syncScrollLock();
         setAuthMode(mode);
@@ -1612,8 +1665,12 @@
 
         if (!phone) return showMessage(el.loginMessage, 'Please enter your phone number.');
 
+        el.reactivateBtn.classList.add('hidden');
         const error = await submitAuth(el.loginForm, el.loginSubmit, 'Log in', 'Logging in…', el.loginMessage,
           () => api('/login', { method: 'POST', body: { phone } }));
+
+        /* Deactivated account: offer to switch it back on */
+        if (error && error.code === 'deactivated') el.reactivateBtn.classList.remove('hidden');
 
         /* No account for this number: move to the register form with the number filled in */
         if (error && error.code === 'not_found') {
@@ -1748,6 +1805,78 @@
         return box;
       }
 
+      el.reactivateBtn.addEventListener('click', async () => {
+        const phone = el.loginPhone.value.trim();
+        if (!phone) return showMessage(el.loginMessage, 'Please enter your phone number.');
+
+        const error = await submitAuth(el.loginForm, el.reactivateBtn, 'Reactivate my account', 'Reactivating…', el.loginMessage,
+          () => api('/login', { method: 'POST', body: { phone, reactivate: true } }));
+
+        if (!error) el.reactivateBtn.classList.add('hidden');
+      });
+
+      /* ---------- Manage account: deactivate or delete ---------- */
+      function openAccount() {
+        if (!customer) return;
+        clearMessage(el.accountMessage);
+        el.deletePhone.value = '';
+        el.accountModal.classList.remove('hidden');
+        syncScrollLock();
+        el.accountPanel.focus();
+      }
+
+      function closeAccount() {
+        el.accountModal.classList.add('hidden');
+        syncScrollLock();
+      }
+
+      /* After the account is gone or switched off: back to a logged-out page with a short note */
+      function leaveAccount(note) {
+        closeAccount();
+        closeHistory();
+        setCustomer(null);
+        openAuth('login');
+        showMessage(el.loginMessage, note, 'success');
+      }
+
+      el.accountOpen.addEventListener('click', () => { setMenu(false); openAccount(); });
+      el.accountModal.querySelectorAll('[data-account-close]').forEach((closer) => closer.addEventListener('click', closeAccount));
+
+      el.deactivateBtn.addEventListener('click', async () => {
+        if (!window.confirm('Deactivate your account? You will be logged out. You can reactivate it any time by logging in.')) return;
+
+        clearMessage(el.accountMessage);
+        el.deactivateBtn.disabled = true;
+        try {
+          await api('/deactivate', { method: 'POST' });
+          leaveAccount('Your account is deactivated. Log in any time to reactivate it.');
+        } catch (error) {
+          showMessage(el.accountMessage, error.message);
+        } finally {
+          el.deactivateBtn.disabled = false;
+        }
+      });
+
+      el.deleteBtn.addEventListener('click', async () => {
+        const phone = el.deletePhone.value.trim();
+
+        clearMessage(el.accountMessage);
+        if (!phone) return showMessage(el.accountMessage, 'Type your phone number to confirm.');
+        if (!window.confirm('Delete your account permanently? This cannot be undone.')) return;
+
+        el.deleteBtn.disabled = true;
+        el.deleteBtn.textContent = 'Deleting…';
+        try {
+          await api('/delete', { method: 'POST', body: { phone } });
+          leaveAccount('Your account has been deleted.');
+        } catch (error) {
+          showMessage(el.accountMessage, error.message);
+        } finally {
+          el.deleteBtn.disabled = false;
+          el.deleteBtn.textContent = 'Delete my account permanently';
+        }
+      });
+
       function setHistoryLoading(loading) {
         el.historyLoading.classList.toggle('hidden', !loading);
         el.historyLoading.classList.toggle('flex', loading);
@@ -1794,6 +1923,7 @@
         if (event.key !== 'Escape') return;
         setMenu(false);
         if (!el.authModal.classList.contains('hidden')) closeAuth();
+        else if (!el.accountModal.classList.contains('hidden')) closeAccount();
         else if (!el.historyModal.classList.contains('hidden')) closeHistory();
       });
 
