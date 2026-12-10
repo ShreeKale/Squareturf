@@ -346,6 +346,15 @@ app.get(
   ['/privacy', '/turf/:slug/privacy'],
   asyncHandler(async (req, res) => {
     const tenant = req.publicTenant || (await getPublicTenant(req.params.slug));
+
+    /* On the main SquareTurf site (no turf) this is the policy for turf owners */
+    if (!tenant && !req.params.slug) {
+      return res.render('privacy-owners', {
+        title: 'Privacy policy',
+        supportEmail: process.env.SUPPORT_EMAIL || '',
+        updated: 'December 2026'
+      });
+    }
     if (!tenant) return renderError(res, 404, 'Page not found', 'This turf website is unavailable.');
 
     res.render('privacy', {
