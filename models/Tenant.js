@@ -68,6 +68,8 @@ const tenantSchema = new mongoose.Schema({
   /* Website */
   logoUrl: { type: String, default: '' },
   images: [{ type: String }],
+  heroImages: [{ type: String }], // photos for the slideshow at the top of the turf page (the owner picks them on /dashboard/hero)
+  showReviews: { type: Boolean, default: true }, // false hides the Reviews section on the turf page (the owner chooses on /dashboard/reviews)
   services: [serviceSchema],
   facilitiesSet: { type: Boolean, default: false }, // true once the owner chose facilities (an empty list then means "none")
   theme: { type: String, default: 'blue' },
