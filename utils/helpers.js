@@ -169,6 +169,7 @@ function groupConsecutive(bookings) {
       last.date === booking.date &&
       last.status === booking.status &&
       last.paymentStatus === booking.paymentStatus &&
+      (last.bookingCode || '') === (booking.bookingCode || '') && // hours from two different bookings stay apart
       last.endTime === booking.startTime;
 
     if (continues) {
@@ -183,6 +184,7 @@ function groupConsecutive(bookings) {
         amount: booking.amount,
         status: booking.status,
         paymentStatus: booking.paymentStatus,
+        bookingCode: booking.bookingCode || '',
         ids: booking._id ? [String(booking._id)] : []
       });
     }

@@ -26,6 +26,7 @@ const pricingRuleSchema = new mongoose.Schema(
 const tenantSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 120 },
   slug: { type: String, required: true, unique: true, lowercase: true },
+  turfNo: { type: Number, unique: true, sparse: true }, // the turf's number in booking IDs (ST110-...), given out automatically
   owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
 
   description: { type: String, default: 'Welcome to our turf.' },

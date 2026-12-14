@@ -26,6 +26,9 @@
     <% } %>
 
     <dl class="mt-5 divide-y divide-neutral-200 border-y border-neutral-200 text-sm">
+      <% if (bookingCode) { %>
+        <div class="flex justify-between gap-4 py-3"><dt class="text-neutral-500">Booking ID</dt><dd class="text-right font-mono font-bold tracking-tight"><%= bookingCode %></dd></div>
+      <% } %>
       <div class="flex justify-between gap-4 py-3"><dt class="text-neutral-500">Customer</dt><dd class="text-right font-semibold"><%= customer.name %></dd></div>
       <div class="flex justify-between gap-4 py-3"><dt class="text-neutral-500">Phone</dt><dd class="text-right font-semibold"><a href="tel:<%= customer.phone %>" class="text-blue-700"><%= customer.phone %></a></dd></div>
       <% if (customer.email) { %>

@@ -95,6 +95,10 @@ ${extra}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
+const idRow = (bookings) => (bookings[0] && bookings[0].bookingCode ? row('Booking ID', esc(bookings[0].bookingCode)) : '');
+const idText = (bookings) => (bookings[0] && bookings[0].bookingCode ? `Booking ID: ${bookings[0].bookingCode}\n` : '');
+const idTag = (bookings, before = ' ') => (bookings[0] && bookings[0].bookingCode ? `${before}${bookings[0].bookingCode}` : '');
+
 const slotRows = (info) =>
   row('Slots', info.lines.map(esc).join('<br>')) +
   row('Duration', `${info.hours} ${info.hours === 1 ? 'hour' : 'hours'}`) +
@@ -109,6 +113,7 @@ function ownerRequestMail({ tenant, bookings, requestId, origin }) {
   const buttons = Object.entries(ACTIONS).map(([key, a]) => button(actionUrl(origin, requestId, key), a.label, a.color)).join('');
 
   const rows =
+    idRow(bookings) +
     row('Turf', esc(tenant.name)) +
     row('Customer', esc(first.customerName)) +
     row('Phone', `<a href="tel:${esc(first.customerPhone)}" style="color:#2563eb;text-decoration:none">${esc(first.customerPhone)}</a>`) +
@@ -119,13 +124,14 @@ function ownerRequestMail({ tenant, bookings, requestId, origin }) {
 
   const text =
     `New booking request for ${tenant.name}\n\n` +
+    idText(bookings) +
     `Customer: ${first.customerName}\nPhone: ${first.customerPhone}\n` +
     (first.customerEmail ? `Email: ${first.customerEmail}\n` : '') +
     `Slots:\n  ${info.lines.join('\n  ')}\nDuration: ${info.hours} hour(s)\nTotal: ${rupees(info.total)}\n\n` +
     Object.entries(ACTIONS).map(([key, a]) => `${a.label}: ${actionUrl(origin, requestId, key)}`).join('\n');
 
   return {
-    subject: `New booking request: ${info.lines[0]}${info.lines.length > 1 ? ' +more' : ''} (${rupees(info.total)})`,
+    subject: `New booking request${idTag(bookings, ' ')}: ${info.lines[0]}${info.lines.length > 1 ? ' +more' : ''} (${rupees(info.total)})`,
     text,
     html: layout({
       preheader: `${first.customerName} requested ${info.lines[0]}`,
@@ -142,6 +148,7 @@ function ownerRequestMail({ tenant, bookings, requestId, origin }) {
 function customerRequestMail({ tenant, bookings }) {
   const info = summarize(bookings);
   const rows =
+    idRow(bookings) +
     row('Turf', esc(tenant.name)) +
     slotRows(info) +
     row('Status', 'Waiting for confirmation') +
@@ -149,9 +156,10 @@ function customerRequestMail({ tenant, bookings }) {
     (tenant.phone ? row('Turf phone', esc(tenant.phone)) : '');
 
   return {
-    subject: `Booking request received: ${tenant.name}`,
+    subject: `Booking request received: ${tenant.name}${idTag(bookings, ' (')}${bookings[0].bookingCode ? ')' : ''}`,
     text:
       `Hi ${bookings[0].customerName},\n\nWe received your booking request at ${tenant.name}.\n\n` +
+      idText(bookings) +
       `Slots:\n  ${info.lines.join('\n  ')}\nTotal: ${rupees(info.total)}\n\n` +
       `It is not confirmed yet. The turf owner will confirm it and you will get another email.` +
       (tenant.phone ? `\nTurf phone: ${tenant.phone}` : ''),
@@ -170,6 +178,7 @@ function customerConfirmedMail({ tenant, bookings }) {
   const active = bookings.filter((b) => b.status === 'confirmed' || b.status === 'completed');
   const info = summarize(active.length ? active : bookings);
   const rows =
+    idRow(bookings) +
     row('Turf', esc(tenant.name)) +
     slotRows(info) +
     row('Status', 'Confirmed') +
@@ -178,9 +187,10 @@ function customerConfirmedMail({ tenant, bookings }) {
     (tenant.phone ? row('Turf phone', esc(tenant.phone)) : '');
 
   return {
-    subject: `Booking confirmed: ${tenant.name}`,
+    subject: `Booking confirmed: ${tenant.name}${idTag(bookings, ' (')}${bookings[0].bookingCode ? ')' : ''}`,
     text:
       `Hi ${bookings[0].customerName},\n\nYour booking at ${tenant.name} is confirmed.\n\n` +
+      idText(bookings) +
       `Slots:\n  ${info.lines.join('\n  ')}\nTotal: ${rupees(info.total)}\nPayment: ${paymentText(active.length ? active : bookings)}\n` +
       (tenant.address ? `Address: ${tenant.address}\n` : '') +
       (tenant.phone ? `Turf phone: ${tenant.phone}\n` : '') + '\nSee you on the turf!',

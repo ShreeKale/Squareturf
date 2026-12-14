@@ -45,6 +45,7 @@ const { ALLOWED_ICON_SIZES, SERVICE_WORKER, buildIcon, buildManifest } = require
 const { buildLogoIcon } = require('./utils/pwaLogo');
 const { startEmailVerification, initMail } = require('./utils/mailer');
 const bookingMail = require('./utils/bookingEmails');
+const { nextBookingCode, ensureTurfNumber } = require('./utils/bookingCode');
 const { blocksSlot, publicView: blockView, describeBlock } = require('./utils/blocks');
 
 const { connectDb } = require('./utils/db');
@@ -528,11 +529,13 @@ app.post(
     }
 
     const requestId = bookingMail.newRequestId();
+    const bookingCode = await nextBookingCode(tenant); // e.g. ST110-141226-01, one for the whole request
 
     const created = await Booking.insertMany(
       selected.map((slot) => ({
         tenant: tenant._id,
         requestId,
+        bookingCode,
         ...contact,
         date,
         startTime: slot.startTime,
@@ -563,6 +566,7 @@ app.post(
 
     res.json({
       message: `${count} ${count === 1 ? 'slot' : 'slots'} booking request sent. The turf owner will contact you for confirmation.`,
+      bookingCode,
       slots: selected,
       totalSlots: count,
       totalAmount
@@ -1135,6 +1139,7 @@ async function renderBookingAction(res, { requestId, token, action, status = 200
     tenant,
     token,
     requestId,
+    bookingCode: bookings[0].bookingCode || '',
     action,
     actions: bookingMail.ACTIONS,
     message,
@@ -1252,6 +1257,7 @@ app.post(
 
     await Booking.create({
       tenant: tenant._id,
+      bookingCode: await nextBookingCode(tenant),
       customerName: String(customerName).trim(),
       customerPhone: String(customerPhone).trim(),
       customerEmail: customerEmail ? String(customerEmail).trim().toLowerCase() : '',
@@ -1372,6 +1378,10 @@ async function loadAdminData(query = {}) {
   const now = new Date();
   const weekAgo = oidFromDate(new Date(now.getTime() - 7 * DAY_MS_ADMIN));
 
+  // every turf needs a number for its booking IDs: give one to turfs that have none yet, oldest first
+  const unnumbered = await Tenant.find({ $or: [{ turfNo: { $exists: false } }, { turfNo: null }] }).sort({ createdAt: 1 }).select('_id').lean();
+  for (const t of unnumbered) await ensureTurfNumber(t);
+
   const [tenantsAll, ownerUsers, bookingTotals, customerTotals, bookingsTotal, bookingsWeek, customersTotal] = await Promise.all([
     Tenant.find().populate('owner', 'name email emailVerified').sort({ createdAt: -1 }).lean(),
     User.find({ role: 'owner' }).select('name email emailVerified').lean(),
@@ -1457,10 +1467,10 @@ app.get(
       if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; // stops spreadsheet formulas from running
       return `"${t.replace(/"/g, '""')}"`;
     };
-    const rows = [['Turf', 'Subdomain', 'Owner', 'Owner email', 'Plan', 'Status', 'Published', 'Trial ends', 'Subscription ends', 'Bookings', 'Customers', 'Created']];
+    const rows = [['Turf ID', 'Turf', 'Subdomain', 'Owner', 'Owner email', 'Plan', 'Status', 'Published', 'Trial ends', 'Subscription ends', 'Bookings', 'Customers', 'Created']];
     tenants.forEach((t) =>
       rows.push([
-        t.name, t.slug, t.owner ? t.owner.name : '', t.owner ? t.owner.email : '', t.plan, t.subscriptionStatus,
+        t.turfNo ? `ST${t.turfNo}` : '', t.name, t.slug, t.owner ? t.owner.name : '', t.owner ? t.owner.email : '', t.plan, t.subscriptionStatus,
         t.isPublished ? 'Yes' : 'No', t.trialEndsAt, t.subscriptionEndsAt, t.bookingCount, t.customerCount, t.createdAt
       ])
     );
