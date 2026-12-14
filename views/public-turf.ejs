@@ -915,13 +915,39 @@
     <% } %>
 
     <!-- Gallery (only the venue's own photos) -->
-    <% if (venuePhotos.length) { const shown = venuePhotos.slice(0, 5); const extra = venuePhotos.length - shown.length; %>
+    <% if (venuePhotos.length) {
+         const shown = venuePhotos.slice(0, 5);
+         const extra = venuePhotos.length - shown.length;
+         const n = shown.length;
+         /* The layout follows the number of photos, so there are never empty gaps:
+            1 photo: one wide picture | 2: side by side | 3: one large and two stacked | 4: one large, one wide and two small | 5: one large and four small */
+         const gridCls = n === 1 ? 'md:grid-cols-1' : n === 2 ? 'md:grid-cols-2' : 'md:grid-cols-4 md:auto-rows-[12rem] lg:auto-rows-[15rem]';
+         const tileCls = (i) => {
+           // phones: two columns. The first photo is full width, and a lone last photo is full width too
+           let c = 'aspect-square';
+           if (n === 1) c = 'col-span-2 aspect-[16/10]';
+           else if (n === 2) c = 'aspect-[4/3]';
+           else if (i === 0) c = 'col-span-2 aspect-[16/10]';
+           else if (n === 4 && i === 3) c = 'col-span-2 aspect-[16/9]';
+           // computers
+           if (n === 1) c += ' md:col-span-1 md:aspect-[16/6]';
+           else if (n === 2) c += ' md:aspect-[4/3]';
+           else {
+             c += ' md:aspect-auto';
+             if (i === 0) c += ' md:col-span-2 md:row-span-2';
+             else if (n === 3) c += ' md:col-span-2';
+             else if (n === 4 && i === 1) c += ' md:col-span-2';
+             else c += ' md:col-span-1';
+           }
+           return c;
+         };
+       %>
       <section id="gallery" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-14 lg:px-8">
         <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Gallery</h2>
-        <div class="mt-6 grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4 md:grid-rows-2">
+        <div class="mt-6 grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 <%= gridCls %>">
           <% shown.forEach((photo, i) => { %>
             <button type="button" data-lightbox="<%= i %>" aria-label="Open photo <%= i + 1 %> of <%= venuePhotos.length %>"
-              class="group relative overflow-hidden rounded-2xl bg-neutral-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 <%= i === 0 ? 'col-span-2 aspect-[4/3] md:row-span-2 md:aspect-auto' : 'aspect-[4/3]' %>">
+              class="group relative overflow-hidden rounded-2xl bg-neutral-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 <%= tileCls(i) %>">
               <img src="<%= photo %>" alt="<%= name %> photo <%= i + 1 %>" loading="lazy" decoding="async"
                    class="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none">
               <% if (i === shown.length - 1 && extra > 0) { %>
