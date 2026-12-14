@@ -1314,8 +1314,17 @@
           <%- icon('close') %>
         </button>
       </div>
-      <iframe id="privacyFrame" title="Privacy policy" class="w-full flex-1 rounded-b-3xl border-0 bg-transparent"
-              style="padding-bottom: env(safe-area-inset-bottom, 0px);"></iframe>
+      <!-- The policy text is part of this page (not a separate page in a frame), so it opens instantly -->
+      <style>
+        #privacyBody { --card: #ffffff; --text: #171717; --muted: #525252; --line: #e5e5e5; color: var(--text); }
+        html[data-mode="dark"] #privacyBody { --card: #171717; --text: #f5f5f5; --muted: #a3a3a3; --line: #2e2e2e; }
+        #privacyBody .muted { color: var(--muted); }
+        #privacyBody .card { background: var(--card); border: 1px solid var(--line); }
+        #privacyBody .accent-link { color: var(--accent); }
+      </style>
+      <div id="privacyBody" class="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-b-3xl px-5 pb-6 sm:px-6" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); --accent: <%= (accent && accent[600]) || '#2563eb' %>;">
+        <%- include('partials/privacy-body', { tenant, embed: true, updated: 'December 2026' }) %>
+      </div>
     </div>
   </div>
 
@@ -1582,7 +1591,7 @@
         accountMessage: $('accountMessage'),
         privacyModal: $('privacyModal'),
         privacyPanel: $('privacyPanel'),
-        privacyFrame: $('privacyFrame'),
+        privacyBody: $('privacyBody'),
         confirmModal: $('confirmModal'),
         confirmPanel: $('confirmPanel'),
         confirmIcon: $('confirmIcon'),
@@ -2019,10 +2028,8 @@
 
       /* ---------- Privacy policy popup ---------- */
       function openPrivacy(url) {
-        if (!el.privacyFrame.getAttribute('src')) {
-          el.privacyFrame.src = url + (url.includes('?') ? '&' : '?') + 'embed=1';
-        }
         el.privacyModal.classList.remove('hidden');
+        el.privacyBody.scrollTop = 0;
         syncScrollLock();
         el.privacyPanel.focus();
       }
