@@ -1,114 +1,260 @@
 <%- include('partials/head', { title }) %>
 
 <%
-  const statuses = ['trial', 'active', 'past_due', 'cancelled', 'suspended'];
-  const selectCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm capitalize text-neutral-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 md:w-auto md:py-1.5';
-  const setBtn = 'rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700 md:py-1.5';
+  const fmt = (d) => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '—';
+  const daysLeft = (d) => d ? Math.ceil((new Date(d).getTime() - now.getTime()) / 86400000) : null;
+  const label = (v) => String(v).replace('_', ' ');
+  const field = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
+  const smallBtn = 'rounded-lg px-3 py-2 text-xs font-semibold ring-1 ring-inset ring-neutral-300 bg-white text-neutral-800 transition-colors hover:bg-neutral-100';
+  const statusTone = {
+    trial: 'bg-blue-50 text-blue-700 ring-blue-600/20',
+    active: 'bg-green-50 text-green-700 ring-green-600/20',
+    past_due: 'bg-amber-50 text-amber-800 ring-amber-600/30',
+    cancelled: 'bg-neutral-100 text-neutral-600 ring-neutral-500/20',
+    suspended: 'bg-red-50 text-red-700 ring-red-600/20'
+  };
+  const hasFilter = filters.q || filters.status || filters.pub;
+  const here = '/admin' + (hasFilter ? '?' + new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v))).toString() : '');
+  const exportHref = '/admin/export.csv' + (hasFilter ? '?' + new URLSearchParams(Object.fromEntries(Object.entries(filters).filter(([, v]) => v))).toString() : '');
 %>
 
-<h1 class="mb-5 text-2xl font-extrabold tracking-tight text-neutral-900 sm:mb-6 sm:text-3xl">SquareTurf administration</h1>
-
-<div class="mb-6 grid grid-cols-3 gap-3 sm:mb-8 sm:gap-4">
-  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-5">
-    <p class="text-xs text-neutral-500 sm:text-sm">Owners</p>
-    <p class="mt-1 text-2xl font-extrabold sm:text-3xl"><%= owners %></p>
-  </div>
-  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-5">
-    <p class="text-xs text-neutral-500 sm:text-sm">Turf websites</p>
-    <p class="mt-1 text-2xl font-extrabold sm:text-3xl"><%= tenants.length %></p>
-  </div>
-  <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-5">
-    <p class="text-xs text-neutral-500 sm:text-sm">Bookings</p>
-    <p class="mt-1 text-2xl font-extrabold sm:text-3xl"><%= bookings %></p>
-  </div>
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
+  <h1 class="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">SquareTurf administration</h1>
+  <a href="<%= exportHref %>" class="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-neutral-800 shadow-sm ring-1 ring-neutral-200 transition-colors hover:bg-neutral-50">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>
+    Download CSV<%= hasFilter ? ' (filtered)' : '' %>
+  </a>
 </div>
 
-<section class="rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200">
-  <div class="border-b border-neutral-200 px-4 py-4 sm:px-5">
-    <h2 class="text-lg font-bold sm:text-xl">Tenants</h2>
+<!-- Numbers -->
+<div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
+  <% [
+    ['Owners', stats.owners, ''],
+    ['Turf websites', stats.turfs, stats.published + ' published'],
+    ['Customers', stats.customers, ''],
+    ['Bookings', stats.bookings, stats.bookingsWeek + ' in the last 7 days'],
+    ['On free trial', stats.byStatus.trial, stats.trialsEnding ? stats.trialsEnding + ' ending within 7 days' : ''],
+    ['Paying (active)', stats.byStatus.active, '']
+  ].forEach(([name, value, note]) => { %>
+    <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-5">
+      <p class="text-xs text-neutral-500 sm:text-sm"><%= name %></p>
+      <p class="mt-1 text-2xl font-extrabold sm:text-3xl"><%= value %></p>
+      <% if (note) { %><p class="mt-0.5 text-xs text-neutral-500"><%= note %></p><% } %>
+    </div>
+  <% }) %>
+</div>
+
+<!-- Needs attention: each chip filters the list below -->
+<% const attention = [
+  ['past_due', 'Payment overdue', stats.byStatus.past_due, 'bg-amber-50 text-amber-800 ring-amber-600/30'],
+  ['suspended', 'Suspended', stats.byStatus.suspended, 'bg-red-50 text-red-700 ring-red-600/20'],
+  ['cancelled', 'Cancelled', stats.byStatus.cancelled, 'bg-neutral-100 text-neutral-700 ring-neutral-500/20']
+].filter((a) => a[2] > 0); %>
+<% if (attention.length || stats.unverified || stats.noBookings) { %>
+  <div class="mb-6 flex flex-wrap gap-2 text-sm sm:mb-8">
+    <% attention.forEach(([key, text, count, tone]) => { %>
+      <a href="/admin?status=<%= key %>" class="rounded-full px-3 py-1.5 font-medium ring-1 ring-inset <%= tone %>"><%= count %> &middot; <%= text %></a>
+    <% }) %>
+    <% if (stats.unverified) { %><a href="#owners" class="rounded-full bg-amber-50 px-3 py-1.5 font-medium text-amber-800 ring-1 ring-inset ring-amber-600/30"><%= stats.unverified %> &middot; Email not verified</a><% } %>
+    <% if (stats.noBookings) { %><span class="rounded-full bg-white px-3 py-1.5 font-medium text-neutral-600 ring-1 ring-inset ring-neutral-300"><%= stats.noBookings %> &middot; Turfs with no bookings yet</span><% } %>
+  </div>
+<% } %>
+
+<!-- Turfs -->
+<section class="mb-8" aria-labelledby="turfs-heading">
+  <div class="mb-3 flex items-end justify-between gap-3">
+    <h2 id="turfs-heading" class="text-lg font-bold sm:text-xl">Turf websites <span class="text-sm font-medium text-neutral-500">(<%= tenants.length %><%= hasFilter ? ' of ' + stats.turfs : '' %>)</span></h2>
   </div>
 
-  <% if (!tenants.length) { %>
-    <p class="px-5 py-12 text-center text-sm text-neutral-500">No turf websites yet.</p>
-  <% } else { %>
+  <form method="get" action="/admin" class="mb-4 grid gap-2 sm:grid-cols-[1fr_11rem_11rem_auto]">
+    <input type="search" name="q" value="<%= filters.q %>" placeholder="Search turf, subdomain or owner" aria-label="Search" class="<%= field %>">
+    <select name="status" aria-label="Filter by status" class="<%= field %> capitalize">
+      <option value="">All statuses</option>
+      <% statuses.forEach((s) => { %><option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= label(s) %></option><% }) %>
+    </select>
+    <select name="pub" aria-label="Filter by visibility" class="<%= field %>">
+      <option value="">Published or hidden</option>
+      <option value="yes" <%= filters.pub === 'yes' ? 'selected' : '' %>>Published</option>
+      <option value="no" <%= filters.pub === 'no' ? 'selected' : '' %>>Hidden</option>
+    </select>
+    <div class="flex gap-2">
+      <button class="flex-1 rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700">Filter</button>
+      <% if (hasFilter) { %><a href="/admin" class="rounded-lg px-4 py-2.5 text-sm font-semibold text-neutral-700 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100">Clear</a><% } %>
+    </div>
+  </form>
 
-    <!-- Phone: one card per turf -->
-    <ul class="divide-y divide-neutral-200 md:hidden">
-      <% tenants.forEach(t => { %>
-        <li class="px-4 py-4">
-          <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              <p class="truncate font-semibold text-neutral-900"><%= t.name %></p>
-              <p class="truncate text-sm text-neutral-500"><%= t.owner ? t.owner.email : '—' %></p>
+  <% if (!tenants.length) { %>
+    <p class="rounded-2xl bg-white px-5 py-12 text-center text-sm text-neutral-500 shadow-sm ring-1 ring-neutral-200"><%= hasFilter ? 'No turf matches these filters.' : 'No turf websites yet.' %></p>
+  <% } else { %>
+    <ul class="grid gap-4 lg:grid-cols-2">
+      <% tenants.forEach((t) => {
+           const trialLeft = t.subscriptionStatus === 'trial' ? daysLeft(t.trialEndsAt) : null;
+           const subLeft = t.subscriptionStatus === 'active' ? daysLeft(t.subscriptionEndsAt) : null; %>
+        <li class="rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200">
+          <div class="p-4 sm:p-5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="truncate text-base font-bold text-neutral-900"><%= t.name %></p>
+                <a href="<%= siteUrlFor(t.slug) %>" target="_blank" rel="noopener" class="truncate text-sm font-medium text-blue-700 hover:underline"><%= t.slug %> &#8599;</a>
+              </div>
+              <div class="flex shrink-0 flex-col items-end gap-1.5">
+                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset <%= statusTone[t.subscriptionStatus] || statusTone.cancelled %>"><%= label(t.subscriptionStatus) %></span>
+                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset <%= t.isPublished ? 'bg-green-50 text-green-700 ring-green-600/20' : 'bg-neutral-100 text-neutral-600 ring-neutral-500/20' %>"><%= t.isPublished ? 'Published' : 'Hidden' %></span>
+              </div>
             </div>
-            <span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset <%= t.isPublished ? 'bg-green-50 text-green-700 ring-green-600/20' : 'bg-neutral-100 text-neutral-600 ring-neutral-500/20' %>"><%= t.isPublished ? 'Published' : 'Hidden' %></span>
+
+            <p class="mt-2 truncate text-sm text-neutral-600">
+              <%= t.owner ? t.owner.name : '—' %> &middot; <%= t.owner ? t.owner.email : '—' %>
+              <% if (t.owner && t.owner.emailVerified === false) { %><span class="ml-1 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-semibold text-amber-800">not verified</span><% } %>
+            </p>
+
+            <dl class="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-xl bg-neutral-50 px-2 py-2"><dt class="text-[11px] text-neutral-500">Bookings</dt><dd class="text-base font-extrabold"><%= t.bookingCount %></dd></div>
+              <div class="rounded-xl bg-neutral-50 px-2 py-2"><dt class="text-[11px] text-neutral-500">Customers</dt><dd class="text-base font-extrabold"><%= t.customerCount %></dd></div>
+              <div class="rounded-xl bg-neutral-50 px-2 py-2"><dt class="text-[11px] text-neutral-500">Plan</dt><dd class="text-base font-extrabold capitalize"><%= t.plan %></dd></div>
+            </dl>
+
+            <p class="mt-3 text-xs text-neutral-500">
+              Joined <%= fmt(t.createdAt) %> &middot; Last booking <%= fmt(t.lastBookingAt) %>
+              <% if (trialLeft !== null) { %><br>Trial ends <%= fmt(t.trialEndsAt) %> <strong class="<%= trialLeft <= 3 ? 'text-red-700' : 'text-neutral-700' %>">(<%= trialLeft < 0 ? Math.abs(trialLeft) + ' days ago' : trialLeft + ' days left' %>)</strong><% } %>
+              <% if (t.subscriptionStatus === 'active' && t.subscriptionEndsAt) { %><br>Paid until <%= fmt(t.subscriptionEndsAt) %> <strong class="<%= subLeft <= 3 ? 'text-red-700' : 'text-neutral-700' %>">(<%= subLeft < 0 ? Math.abs(subLeft) + ' days ago' : subLeft + ' days left' %>)</strong><% } %>
+            </p>
           </div>
 
-          <p class="mt-2 text-sm text-neutral-600">
-            <span class="font-medium text-neutral-800"><%= t.slug %></span>
-            &middot; <span class="capitalize"><%= t.plan %></span>
-            &middot; <span class="capitalize"><%= String(t.subscriptionStatus).replace('_', ' ') %></span>
-          </p>
+          <details class="group border-t border-neutral-200">
+            <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-neutral-800 hover:bg-neutral-50 sm:px-5 [&::-webkit-details-marker]:hidden">
+              Manage
+              <svg class="h-4 w-4 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
 
-          <form method="post" action="/admin/tenants/<%= t._id %>/status" class="mt-3 grid gap-2">
-            <select name="subscriptionStatus" aria-label="Subscription status for <%= t.name %>" class="<%= selectCls %>">
-              <% statuses.forEach(s => { %>
-                <option value="<%= s %>" <%= t.subscriptionStatus === s ? 'selected' : '' %>><%= s.replace('_', ' ') %></option>
-              <% }) %>
-            </select>
-            <select name="isPublished" aria-label="Visibility for <%= t.name %>" class="<%= selectCls %>">
-              <option value="true"  <%= t.isPublished ? 'selected' : '' %>>Published</option>
-              <option value="false" <%= !t.isPublished ? 'selected' : '' %>>Hidden</option>
-            </select>
-            <button class="<%= setBtn %>">Save</button>
-          </form>
+            <div class="space-y-4 px-4 pb-5 sm:px-5">
+              <form method="post" action="/admin/tenants/<%= t._id %>/status" class="grid gap-2 sm:grid-cols-3">
+                <input type="hidden" name="returnTo" value="<%= here %>">
+                <select name="plan" aria-label="Plan for <%= t.name %>" class="<%= field %> capitalize">
+                  <% plans.forEach((pl) => { %><option value="<%= pl %>" <%= t.plan === pl ? 'selected' : '' %>><%= pl %></option><% }) %>
+                </select>
+                <select name="subscriptionStatus" aria-label="Status for <%= t.name %>" class="<%= field %> capitalize">
+                  <% statuses.forEach((s) => { %><option value="<%= s %>" <%= t.subscriptionStatus === s ? 'selected' : '' %>><%= label(s) %></option><% }) %>
+                </select>
+                <select name="isPublished" aria-label="Visibility for <%= t.name %>" class="<%= field %>">
+                  <option value="true" <%= t.isPublished ? 'selected' : '' %>>Published</option>
+                  <option value="false" <%= !t.isPublished ? 'selected' : '' %>>Hidden</option>
+                </select>
+                <button class="rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700 sm:col-span-3">Save changes</button>
+              </form>
+
+              <div>
+                <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-neutral-400">Give more time</p>
+                <div class="flex flex-wrap gap-2">
+                  <% [['trial', 7, 'Trial +7 days'], ['trial', 14, 'Trial +14 days'], ['trial', 30, 'Trial +30 days'], ['subscription', 30, 'Paid: renew 1 month'], ['subscription', 365, 'Paid: renew 1 year']].forEach(([kind, days, text]) => { %>
+                    <form method="post" action="/admin/tenants/<%= t._id %>/extend">
+                      <input type="hidden" name="returnTo" value="<%= here %>">
+                      <input type="hidden" name="kind" value="<%= kind %>">
+                      <input type="hidden" name="days" value="<%= days %>">
+                      <button class="<%= smallBtn %>"><%= text %></button>
+                    </form>
+                  <% }) %>
+                </div>
+                <p class="mt-1.5 text-xs text-neutral-500">Renewing marks the turf Active and moves its paid-until date forward.</p>
+              </div>
+
+              <div class="border-t border-neutral-200 pt-4">
+                <button type="button" data-delete data-id="<%= t._id %>" data-name="<%= t.name %>" data-slug="<%= t.slug %>" data-bookings="<%= t.bookingCount %>" data-customers="<%= t.customerCount %>"
+                  class="rounded-lg px-3 py-2 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-200 transition-colors hover:bg-red-50">Delete this turf&hellip;</button>
+              </div>
+            </div>
+          </details>
         </li>
       <% }) %>
     </ul>
-
-    <!-- Tablet and computer: table -->
-    <div class="hidden overflow-x-auto md:block">
-      <table class="w-full min-w-[760px] text-left text-sm">
-        <thead class="bg-neutral-50 text-xs font-semibold text-neutral-500">
-          <tr>
-            <th scope="col" class="px-5 py-3">Turf</th>
-            <th scope="col" class="px-3 py-3">Owner</th>
-            <th scope="col" class="px-3 py-3">Subdomain</th>
-            <th scope="col" class="px-3 py-3">Plan</th>
-            <th scope="col" class="px-3 py-3">Status</th>
-            <th scope="col" class="px-3 py-3">Published</th>
-            <th scope="col" class="px-3 py-3 pr-5">Action</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-neutral-200">
-          <% tenants.forEach(t => { %>
-            <tr class="hover:bg-neutral-50">
-              <td class="px-5 py-3 font-medium text-neutral-900"><%= t.name %></td>
-              <td class="px-3 py-3 text-neutral-600"><%= t.owner ? t.owner.email : '—' %></td>
-              <td class="px-3 py-3 text-neutral-600"><%= t.slug %></td>
-              <td class="px-3 py-3 capitalize text-neutral-600"><%= t.plan %></td>
-              <td class="px-3 py-3 capitalize text-neutral-600"><%= String(t.subscriptionStatus).replace('_', ' ') %></td>
-              <td class="px-3 py-3 text-neutral-600"><%= t.isPublished ? 'Yes' : 'No' %></td>
-              <td class="px-3 py-3 pr-5">
-                <form method="post" action="/admin/tenants/<%= t._id %>/status" class="flex items-center gap-1.5">
-                  <select name="subscriptionStatus" aria-label="Subscription status for <%= t.name %>" class="<%= selectCls %>">
-                    <% statuses.forEach(s => { %>
-                      <option value="<%= s %>" <%= t.subscriptionStatus === s ? 'selected' : '' %>><%= s.replace('_', ' ') %></option>
-                    <% }) %>
-                  </select>
-                  <select name="isPublished" aria-label="Visibility for <%= t.name %>" class="<%= selectCls %>">
-                    <option value="true"  <%= t.isPublished ? 'selected' : '' %>>Published</option>
-                    <option value="false" <%= !t.isPublished ? 'selected' : '' %>>Hidden</option>
-                  </select>
-                  <button class="<%= setBtn %>">Set</button>
-                </form>
-              </td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
   <% } %>
 </section>
+
+<!-- Owners -->
+<section id="owners" class="rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200" aria-labelledby="owners-heading">
+  <div class="border-b border-neutral-200 px-4 py-4 sm:px-5">
+    <h2 id="owners-heading" class="text-lg font-bold sm:text-xl">Owners <span class="text-sm font-medium text-neutral-500">(<%= owners.length %>)</span></h2>
+  </div>
+  <% if (!owners.length) { %>
+    <p class="px-5 py-10 text-center text-sm text-neutral-500">No owners yet.</p>
+  <% } else { %>
+    <ul class="divide-y divide-neutral-200">
+      <% owners.forEach((u) => { %>
+        <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+          <div class="min-w-0">
+            <p class="truncate text-sm font-semibold text-neutral-900"><%= u.name %></p>
+            <p class="truncate text-sm text-neutral-500"><%= u.email %></p>
+            <p class="text-xs text-neutral-500">Joined <%= fmt(u.joinedAt) %> &middot; <%= u.turf ? 'Turf: ' + u.turf.name : 'No turf created yet' %></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <% if (u.emailVerified === false) { %>
+              <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/30">Email not verified</span>
+              <form method="post" action="/admin/owners/<%= u._id %>/verify">
+                <input type="hidden" name="returnTo" value="/admin#owners">
+                <button class="<%= smallBtn %>">Mark verified</button>
+              </form>
+            <% } else { %>
+              <span class="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700 ring-1 ring-inset ring-green-600/20">Verified</span>
+            <% } %>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<!-- Delete confirmation -->
+<div id="deleteModal" class="fixed inset-0 z-[70] hidden items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+  <form id="deleteForm" method="post" class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+    <input type="hidden" name="returnTo" value="/admin">
+    <h2 id="deleteTitle" class="text-lg font-bold text-red-700">Delete this turf for good?</h2>
+    <p class="mt-2 text-sm text-neutral-700">This permanently removes <strong id="deleteName"></strong> and cannot be undone:</p>
+    <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-neutral-700">
+      <li><span id="deleteBookings"></span> bookings and <span id="deleteCustomers"></span> customer accounts</li>
+      <li>All reviews and blocked slots</li>
+      <li>The turf website itself. The owner's login stays, and they can create a new turf.</li>
+    </ul>
+    <label class="mt-4 block text-sm font-medium text-neutral-800" for="deleteConfirm">Type <strong id="deleteSlug"></strong> to confirm</label>
+    <input id="deleteConfirm" name="confirmSlug" autocomplete="off" autocapitalize="off" spellcheck="false" class="<%= field %> mt-1.5">
+    <div class="mt-4 flex gap-2">
+      <button type="button" id="deleteCancel" class="flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold text-neutral-800 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100">Keep it</button>
+      <button id="deleteGo" disabled class="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40">Delete forever</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  (() => {
+    const modal = document.getElementById('deleteModal');
+    const form = document.getElementById('deleteForm');
+    const input = document.getElementById('deleteConfirm');
+    const go = document.getElementById('deleteGo');
+    let slug = '';
+
+    const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); document.body.classList.remove('overflow-hidden'); };
+
+    document.querySelectorAll('[data-delete]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        slug = btn.dataset.slug;
+        form.action = '/admin/tenants/' + btn.dataset.id + '/delete';
+        document.getElementById('deleteName').textContent = btn.dataset.name;
+        document.getElementById('deleteSlug').textContent = slug;
+        document.getElementById('deleteBookings').textContent = btn.dataset.bookings;
+        document.getElementById('deleteCustomers').textContent = btn.dataset.customers;
+        input.value = '';
+        go.disabled = true;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+        input.focus();
+      })
+    );
+
+    input.addEventListener('input', () => { go.disabled = input.value.trim() !== slug; });
+    document.getElementById('deleteCancel').addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) close(); });
+  })();
+</script>
 
 <%- include('partials/foot') %>

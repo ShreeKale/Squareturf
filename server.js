@@ -1352,29 +1352,131 @@ app.post(
    ADMIN
 ========================================================= */
 
+const PLAN_NAMES = ['basic', 'standard', 'premium'];
+const DAY_MS_ADMIN = 24 * 60 * 60 * 1000;
+
+const oidFromDate = (date) => mongoose.Types.ObjectId.createFromTime(Math.floor(date.getTime() / 1000));
+const oidDate = (id) => (id ? new mongoose.Types.ObjectId(id).getTimestamp() : null);
+
+/* Everything the admin page and the CSV export show, with the same filters */
+async function loadAdminData(query = {}) {
+  const q = String(query.q || '').trim().toLowerCase().slice(0, 80);
+  const status = SUBSCRIPTION_STATUSES.includes(query.status) ? query.status : '';
+  const pub = ['yes', 'no'].includes(query.pub) ? query.pub : '';
+  const now = new Date();
+  const weekAgo = oidFromDate(new Date(now.getTime() - 7 * DAY_MS_ADMIN));
+
+  const [tenantsAll, ownerUsers, bookingTotals, customerTotals, bookingsTotal, bookingsWeek, customersTotal] = await Promise.all([
+    Tenant.find().populate('owner', 'name email emailVerified').sort({ createdAt: -1 }).lean(),
+    User.find({ role: 'owner' }).select('name email emailVerified').lean(),
+    Booking.aggregate([{ $group: { _id: '$tenant', count: { $sum: 1 }, last: { $max: '$_id' } } }]),
+    Customer.aggregate([{ $group: { _id: '$tenant', count: { $sum: 1 } } }]),
+    Booking.countDocuments(),
+    Booking.countDocuments({ _id: { $gte: weekAgo } }),
+    Customer.countDocuments()
+  ]);
+
+  const bookingBy = new Map(bookingTotals.map((r) => [String(r._id), r]));
+  const customerBy = new Map(customerTotals.map((r) => [String(r._id), r.count]));
+
+  tenantsAll.forEach((t) => {
+    const b = bookingBy.get(String(t._id));
+    t.bookingCount = b ? b.count : 0;
+    t.lastBookingAt = b ? oidDate(b.last) : null;
+    t.customerCount = customerBy.get(String(t._id)) || 0;
+  });
+
+  const soon = new Date(now.getTime() + 7 * DAY_MS_ADMIN);
+  const stats = {
+    owners: ownerUsers.length,
+    turfs: tenantsAll.length,
+    published: tenantsAll.filter((t) => t.isPublished).length,
+    bookings: bookingsTotal,
+    bookingsWeek,
+    customers: customersTotal,
+    unverified: ownerUsers.filter((u) => u.emailVerified === false).length,
+    byStatus: Object.fromEntries(SUBSCRIPTION_STATUSES.map((st) => [st, tenantsAll.filter((t) => t.subscriptionStatus === st).length])),
+    trialsEnding: tenantsAll.filter((t) => t.subscriptionStatus === 'trial' && t.trialEndsAt && new Date(t.trialEndsAt) <= soon).length,
+    noBookings: tenantsAll.filter((t) => !t.bookingCount).length
+  };
+
+  const tenants = tenantsAll.filter((t) => {
+    if (status && t.subscriptionStatus !== status) return false;
+    if (pub === 'yes' && !t.isPublished) return false;
+    if (pub === 'no' && t.isPublished) return false;
+    if (q) {
+      const hay = `${t.name} ${t.slug} ${t.owner ? t.owner.email : ''} ${t.owner ? t.owner.name : ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const withTurf = new Set(tenantsAll.filter((t) => t.owner).map((t) => String(t.owner._id)));
+  const owners = ownerUsers
+    .map((u) => ({
+      ...u,
+      joinedAt: oidDate(u._id),
+      turf: tenantsAll.find((t) => t.owner && String(t.owner._id) === String(u._id)) || null,
+      hasTurf: withTurf.has(String(u._id))
+    }))
+    .sort((a, b) => b.joinedAt - a.joinedAt);
+
+  return { tenants, owners, stats, filters: { q, status, pub }, now };
+}
+
 app.get(
   '/admin',
   requireAuth,
   requireAdmin,
   asyncHandler(async (req, res) => {
-    const [tenants, owners, bookings] = await Promise.all([
-      Tenant.find().populate('owner', 'name email').sort({ createdAt: -1 }).lean(),
-      User.countDocuments({ role: 'owner' }),
-      Booking.countDocuments()
-    ]);
-
-    res.render('admin', { title: 'Admin', tenants, owners, bookings });
+    const data = await loadAdminData(req.query);
+    res.render('admin', {
+      title: 'Admin',
+      ...data,
+      statuses: SUBSCRIPTION_STATUSES,
+      plans: PLAN_NAMES
+    });
   })
 );
+
+/* Download the (filtered) turf list as a spreadsheet */
+app.get(
+  '/admin/export.csv',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const { tenants } = await loadAdminData(req.query);
+    const cell = (v) => {
+      let t = v === null || v === undefined ? '' : v instanceof Date ? v.toISOString().slice(0, 10) : String(v);
+      if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; // stops spreadsheet formulas from running
+      return `"${t.replace(/"/g, '""')}"`;
+    };
+    const rows = [['Turf', 'Subdomain', 'Owner', 'Owner email', 'Plan', 'Status', 'Published', 'Trial ends', 'Subscription ends', 'Bookings', 'Customers', 'Created']];
+    tenants.forEach((t) =>
+      rows.push([
+        t.name, t.slug, t.owner ? t.owner.name : '', t.owner ? t.owner.email : '', t.plan, t.subscriptionStatus,
+        t.isPublished ? 'Yes' : 'No', t.trialEndsAt, t.subscriptionEndsAt, t.bookingCount, t.customerCount, t.createdAt
+      ])
+    );
+    res.set('Content-Type', 'text/csv; charset=utf-8');
+    res.set('Content-Disposition', 'attachment; filename="squareturf-turfs.csv"');
+    res.send('﻿' + rows.map((r) => r.map(cell).join(',')).join('\r\n'));
+  })
+);
+
+const backToAdmin = (req) => {
+  const back = String(req.body.returnTo || '');
+  return back.startsWith('/admin') && !back.startsWith('//') ? back : '/admin';
+};
 
 app.post(
   '/admin/tenants/:id/status',
   requireAuth,
   requireAdmin,
   asyncHandler(async (req, res) => {
-    const { subscriptionStatus, isPublished } = req.body;
+    const { subscriptionStatus, isPublished, plan } = req.body;
 
-    const tenant = await Tenant.findById(req.params.id);
+    const tenant = mongoose.isValidObjectId(req.params.id) ? await Tenant.findById(req.params.id) : null;
 
     if (!tenant) {
       return renderError(res, 404, 'Turf not found', 'The requested turf was not found.');
@@ -1384,12 +1486,92 @@ app.post(
       tenant.subscriptionStatus = subscriptionStatus;
     }
 
+    if (PLAN_NAMES.includes(plan)) {
+      tenant.plan = plan;
+    }
+
     if (typeof isPublished !== 'undefined') {
       tenant.isPublished = ['true', 'on', true].includes(isPublished);
     }
 
     await tenant.save();
+    req.session.flash = `Saved changes for ${tenant.name}.`;
+    res.redirect(backToAdmin(req));
+  })
+);
+
+/* Give more time: extend the free trial, or record a payment and renew the subscription */
+app.post(
+  '/admin/tenants/:id/extend',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const tenant = mongoose.isValidObjectId(req.params.id) ? await Tenant.findById(req.params.id) : null;
+    if (!tenant) return renderError(res, 404, 'Turf not found', 'The requested turf was not found.');
+
+    const days = Number(req.body.days);
+    const now = Date.now();
+
+    if (req.body.kind === 'trial' && [7, 14, 30].includes(days)) {
+      const from = Math.max(now, tenant.trialEndsAt ? new Date(tenant.trialEndsAt).getTime() : 0);
+      tenant.trialEndsAt = new Date(from + days * DAY_MS_ADMIN);
+      if (['past_due', 'cancelled', 'suspended'].includes(tenant.subscriptionStatus)) tenant.subscriptionStatus = 'trial';
+      await tenant.save();
+      req.session.flash = `Trial for ${tenant.name} extended by ${days} days.`;
+    } else if (req.body.kind === 'subscription' && [30, 365].includes(days)) {
+      const from = Math.max(now, tenant.subscriptionEndsAt ? new Date(tenant.subscriptionEndsAt).getTime() : 0);
+      tenant.subscriptionEndsAt = new Date(from + days * DAY_MS_ADMIN);
+      tenant.subscriptionStatus = 'active';
+      await tenant.save();
+      req.session.flash = `${tenant.name} is active until ${tenant.subscriptionEndsAt.toDateString()}.`;
+    } else {
+      req.session.flash = 'Nothing was changed.';
+    }
+
+    res.redirect(backToAdmin(req));
+  })
+);
+
+/* Remove a turf and everything on it. The owner must type the turf's subdomain to confirm. */
+app.post(
+  '/admin/tenants/:id/delete',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const tenant = mongoose.isValidObjectId(req.params.id) ? await Tenant.findById(req.params.id) : null;
+    if (!tenant) return renderError(res, 404, 'Turf not found', 'The requested turf was not found.');
+
+    if (String(req.body.confirmSlug || '').trim() !== tenant.slug) {
+      req.session.flash = `Not deleted: the subdomain you typed did not match "${tenant.slug}".`;
+      return res.redirect(backToAdmin(req));
+    }
+
+    await Promise.all([
+      Booking.deleteMany({ tenant: tenant._id }),
+      Customer.deleteMany({ tenant: tenant._id }),
+      Review.deleteMany({ tenant: tenant._id }),
+      SlotBlock.deleteMany({ tenant: tenant._id })
+    ]);
+    await tenant.deleteOne();
+
+    req.session.flash = `Deleted ${tenant.name} and all of its bookings, customers and reviews.`;
     res.redirect('/admin');
+  })
+);
+
+/* Confirm an owner's email by hand, for example when the code never arrived */
+app.post(
+  '/admin/owners/:id/verify',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const user = mongoose.isValidObjectId(req.params.id) ? await User.findOne({ _id: req.params.id, role: 'owner' }) : null;
+    if (!user) return renderError(res, 404, 'Owner not found', 'The requested owner was not found.');
+
+    user.emailVerified = true;
+    await user.save();
+    req.session.flash = `${user.email} is now marked as verified.`;
+    res.redirect(backToAdmin(req));
   })
 );
 
