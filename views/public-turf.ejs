@@ -66,6 +66,7 @@
     sun:      '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
     clock:    '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     trophy:   '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+    download: '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/>',
     rupee:    '<path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/>',
     chevronL: '<path d="m15 18-6-6 6-6"/>',
     chevronR: '<path d="m9 18 6-6-6-6"/>'
@@ -272,6 +273,25 @@
     }, { passive: false });
   </script>
 
+  <script>
+    /* Copying the website's content is switched off: no copy or cut, no text selection, no right-click menu,
+       no dragging of text or pictures, and no Ctrl/Cmd + C, X, A, S, U or P outside of form fields.
+       (This stops ordinary copying. It cannot stop screenshots or someone determined with browser tools.) */
+    (function () {
+      var editable = function (target) {
+        return !!(target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]'));
+      };
+      var stop = function (event) { if (!editable(event.target)) event.preventDefault(); };
+      ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(function (type) {
+        document.addEventListener(type, stop);
+      });
+      document.addEventListener('keydown', function (event) {
+        if (!(event.ctrlKey || event.metaKey) || editable(event.target)) return;
+        if (['c', 'x', 'a', 's', 'u', 'p'].indexOf(String(event.key).toLowerCase()) !== -1) event.preventDefault();
+      });
+    })();
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -323,6 +343,12 @@
       /* Rows inside the user card */
       /* No pinch or double-tap zoom on this website (scrolling and swiping still work) */
       html, body { touch-action: pan-x pan-y; }
+
+      /* Page text and pictures cannot be selected, dragged or long-press saved. Form fields stay usable. */
+      body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+      input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+      img, svg { -webkit-user-drag: none; user-drag: none; }
+      @media print { body { display: none !important; } }
       .menu-item { @apply flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-200 hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600; }
 
       /* Banner carousel */
@@ -531,6 +557,13 @@
                   <span class="text-neutral-500"><%- icon('rupee') %></span>Pricing
                 </button>
               </li>
+              <% if (canInstall) { %>
+              <li data-install-item class="hidden">
+                <button type="button" role="menuitem" data-install-open data-guest-close class="menu-item">
+                  <span class="text-neutral-500"><%- icon('download') %></span>Install app
+                </button>
+              </li>
+              <% } %>
               <% if (hasGround) { %>
               <li>
                 <a href="#facilities" role="menuitem" data-guest-close class="menu-item">
@@ -605,6 +638,13 @@
                   <span class="text-neutral-500"><%- icon('rupee') %></span>Pricing
                 </button>
               </li>
+              <% if (canInstall) { %>
+              <li data-install-item class="hidden">
+                <button type="button" role="menuitem" data-install-open data-menu-link class="menu-item">
+                  <span class="text-neutral-500"><%- icon('download') %></span>Install app
+                </button>
+              </li>
+              <% } %>
               <% if (hasGround) { %>
               <li>
                 <a href="#facilities" role="menuitem" data-menu-link class="menu-item">
@@ -1007,6 +1047,7 @@
         <nav aria-label="Footer" class="grid grid-cols-2 gap-x-10 gap-y-2 text-sm font-medium text-neutral-700">
           <a href="#booking" class="hover:text-blue-700">Book a slot</a>
           <button type="button" data-pricing-open class="text-left hover:text-blue-700">Pricing</button>
+          <% if (canInstall) { %><button type="button" data-install-open data-install-item class="hidden text-left hover:text-blue-700">Install app</button><% } %>
           <% if (hasGround) { %><a href="#facilities" class="hover:text-blue-700">Facilities</a><% } %>
           <a href="#about" class="hover:text-blue-700">About</a>
           <% if (mapUrl) { %><a href="#location" class="hover:text-blue-700">Location</a><% } %>
@@ -3086,8 +3127,14 @@
       const box = document.getElementById('installPrompt');
       const installBtn = document.getElementById('installNow');
       const iosHelp = document.getElementById('installIos');
+      const laterBtn = document.getElementById('installLater');
+      const installItems = document.querySelectorAll('[data-install-item]');
+      const iosSteps = iosHelp.innerHTML;
       let deferred = null;
       let shown = false;
+
+      /* "Install app" in the menus and footer: there for anyone who missed or closed the pop-up */
+      installItems.forEach((item) => item.classList.remove('hidden'));
 
       const hiddenRecently = () => {
         try {
@@ -3116,6 +3163,7 @@
       window.addEventListener('appinstalled', () => {
         deferred = null;
         box.classList.add('hidden');
+        installItems.forEach((item) => item.classList.add('hidden'));
       });
 
       /* iPhone and iPad have no install button for websites, so we show the steps */
@@ -3124,9 +3172,30 @@
       if (isIos) {
         iosHelp.classList.remove('hidden');
         installBtn.classList.add('hidden');
-        document.getElementById('installLater').textContent = 'Got it';
+        laterBtn.textContent = 'Got it';
         show();
       }
+
+      /* Opened from the menu or footer: always show the pop-up, whatever was chosen before */
+      function openFromMenu() {
+        if (deferred) {
+          // The browser can install in one tap: show the Install button
+          iosHelp.classList.add('hidden');
+          installBtn.classList.remove('hidden');
+          laterBtn.textContent = 'Not now';
+          box.classList.remove('hidden');
+          return;
+        }
+        // No install button available (iPhone, or a browser that hides it): show how to do it by hand
+        installBtn.classList.add('hidden');
+        laterBtn.textContent = 'Got it';
+        iosHelp.classList.remove('hidden');
+        iosHelp.innerHTML = isIos
+          ? iosSteps
+          : 'Open your browser menu (the three dots) and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.';
+        box.classList.remove('hidden');
+      }
+      document.querySelectorAll('[data-install-open]').forEach((button) => button.addEventListener('click', openFromMenu));
 
       installBtn.addEventListener('click', async () => {
         if (!deferred) return;
@@ -3135,7 +3204,7 @@
         deferred = null;
         box.classList.add('hidden');
       });
-      document.getElementById('installLater').addEventListener('click', hideForNow);
+      laterBtn.addEventListener('click', hideForNow);
       document.getElementById('installClose').addEventListener('click', hideForNow);
     })();
   </script>
