@@ -933,7 +933,8 @@
       </section>
     <% } %>
 
-    <!-- Reviews -->
+    <!-- Reviews (the owner can hide this section on /dashboard/reviews) -->
+    <% if (tenant.showReviews !== false) { %>
     <section id="reviews" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-14 lg:px-8">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Reviews</h2>
@@ -954,6 +955,7 @@
       </div>
       <p id="reviewHint" class="mt-3 hidden text-sm text-neutral-500"></p>
     </section>
+    <% } %>
 
     <!-- About -->
     <section id="about" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-14 lg:px-8">
@@ -2927,6 +2929,8 @@
       }
 
       /* ---------- Reviews ---------- */
+      if (!$('reviewList')) return; // the owner has hidden the Reviews section
+
       const el = {
         summary: $('ratingSummary'), list: $('reviewList'), empty: $('reviewsEmpty'), hint: $('reviewHint'),
         write: $('writeReview'),

@@ -1,0 +1,118 @@
+<%- include('partials/head', { title }) %>
+
+<%
+  const card = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-neutral-200 sm:p-6';
+  const fmt = (d) => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '';
+  const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+  const smallBtn = 'rounded-lg px-3 py-2 text-xs font-semibold ring-1 ring-inset ring-neutral-300 bg-white text-neutral-800 transition-colors hover:bg-neutral-100';
+%>
+
+<div class="mx-auto max-w-4xl">
+  <div class="mb-6">
+    <a href="/dashboard" class="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900">&larr; Dashboard</a>
+    <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-neutral-900">Reviews</h1>
+        <p class="mt-1 text-neutral-600">Choose whether reviews show on your website, and hide or delete single reviews.</p>
+      </div>
+      <a href="<%= siteUrlFor(tenant.slug) %>#reviews" target="_blank" rel="noopener" class="inline-flex items-center rounded-lg px-4 py-2.5 text-sm font-semibold text-neutral-700 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100">View on website</a>
+    </div>
+  </div>
+
+  <!-- The whole section -->
+  <section class="<%= card %> mb-5 flex flex-wrap items-center justify-between gap-4" aria-labelledby="section-heading">
+    <div class="min-w-0 flex-1">
+      <h2 id="section-heading" class="text-lg font-bold text-neutral-900">Reviews section on your website</h2>
+      <p class="mt-1 text-sm text-neutral-600">
+        <% if (sectionOn) { %>
+          It is <strong class="text-green-700">showing</strong>. Customers who have played can rate and review your turf.
+        <% } else { %>
+          It is <strong class="text-neutral-900">hidden</strong>. Visitors do not see any reviews or ratings, and nobody can add a review. Your reviews are kept.
+        <% } %>
+      </p>
+    </div>
+    <form method="post" action="/dashboard/reviews/section">
+      <input type="hidden" name="show" value="<%= sectionOn ? 'false' : 'true' %>">
+      <button class="rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors <%= sectionOn ? 'bg-white text-neutral-900 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100' : 'bg-neutral-900 text-white hover:bg-neutral-700' %>">
+        <%= sectionOn ? 'Hide section' : 'Show section' %>
+      </button>
+    </form>
+  </section>
+
+  <!-- Numbers -->
+  <div class="mb-5 grid grid-cols-3 gap-3">
+    <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-neutral-200"><p class="text-xs text-neutral-500 sm:text-sm">Average rating</p><p class="mt-1 text-2xl font-extrabold"><%= stats.shown ? stats.average.toFixed(1) : '—' %></p></div>
+    <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-neutral-200"><p class="text-xs text-neutral-500 sm:text-sm">Showing</p><p class="mt-1 text-2xl font-extrabold"><%= stats.shown %></p></div>
+    <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-neutral-200"><p class="text-xs text-neutral-500 sm:text-sm">Hidden</p><p class="mt-1 text-2xl font-extrabold"><%= stats.hidden %></p></div>
+  </div>
+
+  <!-- Each review -->
+  <section class="<%= card %>" aria-labelledby="list-heading">
+    <h2 id="list-heading" class="text-lg font-bold text-neutral-900">All reviews <span class="text-sm font-normal text-neutral-500">(<%= stats.total %>)</span></h2>
+
+    <% if (!reviews.length) { %>
+      <p class="mt-4 rounded-xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">No reviews yet. They appear here after customers rate their game.</p>
+    <% } else { %>
+      <ul class="mt-4 divide-y divide-neutral-200">
+        <% reviews.forEach((r) => { %>
+          <li class="py-4 <%= r.hidden ? 'opacity-70' : '' %>">
+            <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+              <div class="min-w-0">
+                <p class="flex flex-wrap items-center gap-x-2 text-sm">
+                  <span class="font-semibold text-neutral-900"><%= r.customerName || 'Customer' %></span>
+                  <span class="text-amber-500" aria-label="<%= r.rating %> out of 5 stars"><%= stars(r.rating) %></span>
+                  <span class="text-xs text-neutral-500"><%= fmt(r.createdAt) %></span>
+                  <% if (r.hidden) { %><span class="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600 ring-1 ring-inset ring-neutral-500/20">Hidden</span><% } %>
+                </p>
+                <% if (r.comment) { %><p class="mt-1.5 whitespace-pre-line break-words text-sm text-neutral-700"><%= r.comment %></p><% } else { %><p class="mt-1.5 text-sm italic text-neutral-400">No written comment</p><% } %>
+              </div>
+              <div class="flex shrink-0 gap-2">
+                <form method="post" action="/dashboard/reviews/<%= r._id %>/hide">
+                  <input type="hidden" name="hidden" value="<%= r.hidden ? 'false' : 'true' %>">
+                  <button class="<%= smallBtn %>"><%= r.hidden ? 'Show' : 'Hide' %></button>
+                </form>
+                <button type="button" data-delete data-id="<%= r._id %>" data-name="<%= r.customerName || 'this customer' %>" class="rounded-lg px-3 py-2 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-200 transition-colors hover:bg-red-50">Delete</button>
+              </div>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+      <% if (stats.total >= 200) { %><p class="mt-3 text-xs text-neutral-500">Showing the latest 200 reviews.</p><% } %>
+    <% } %>
+  </section>
+</div>
+
+<!-- Delete confirmation -->
+<div id="deleteModal" class="fixed inset-0 z-[70] hidden items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+  <form id="deleteForm" method="post" class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+    <h2 id="deleteTitle" class="text-lg font-bold text-red-700">Delete this review?</h2>
+    <p class="mt-2 text-sm text-neutral-700">The review by <strong id="deleteName"></strong> is removed for good and the rating drops out of your average. This cannot be undone.</p>
+    <p class="mt-2 text-sm text-neutral-700">If you only want it off your website for now, use <strong>Hide</strong> instead. The customer can write a new review later.</p>
+    <div class="mt-4 flex gap-2">
+      <button type="button" id="deleteCancel" class="flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold text-neutral-800 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100">Keep it</button>
+      <button class="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Yes, delete</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  (() => {
+    const modal = document.getElementById('deleteModal');
+    const form = document.getElementById('deleteForm');
+    const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); document.body.classList.remove('overflow-hidden'); };
+    document.querySelectorAll('[data-delete]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        form.action = '/dashboard/reviews/' + btn.dataset.id + '/delete';
+        document.getElementById('deleteName').textContent = btn.dataset.name;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+      })
+    );
+    document.getElementById('deleteCancel').addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) close(); });
+  })();
+</script>
+
+<%- include('partials/foot') %>

@@ -52,6 +52,7 @@ const onboardingRouter = require('./routes/onboarding');
 const settingsRouter = require('./routes/settings');
 const blocksRouter = require('./routes/blocks');
 const heroRouter = require('./routes/hero');
+const reviewsRouter = require('./routes/reviews');
 
 const app = express();
 
@@ -842,6 +843,8 @@ app.get(
   '/api/public/:slug/reviews',
   loadPublicTurf,
   asyncHandler(async (req, res) => {
+    if (req.turf.showReviews === false) return res.status(404).json({ message: 'Reviews are turned off.' });
+
     const tenantId = req.turf._id;
     const customer = await getSessionCustomer(req, req.turf);
 
@@ -882,6 +885,8 @@ app.post(
   customerLimiter,
   loadPublicTurf,
   asyncHandler(async (req, res) => {
+    if (req.turf.showReviews === false) return res.status(403).json({ message: 'Reviews are turned off.' });
+
     const customer = await getSessionCustomer(req, req.turf);
 
     if (!customer) {
@@ -1057,6 +1062,7 @@ app.get(
 app.use('/dashboard/website', settingsRouter);
 app.use('/dashboard/blocks', blocksRouter);
 app.use('/dashboard/hero', heroRouter);
+app.use('/dashboard/reviews', reviewsRouter);
 
 /* =========================================================
    BOOKING EMAIL BUTTONS (Confirm / Paid / Cancel / Unpaid)
