@@ -294,14 +294,16 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'] }<% if (accent) { %>,
+          borderRadius: { lg: '6px', xl: '8px', '2xl': '10px', '3xl': '12px' },
+          boxShadow: { sm: '0 1px 2px rgba(16,24,40,.06)', DEFAULT: '0 1px 2px rgba(16,24,40,.08)', md: '0 2px 6px rgba(16,24,40,.10)' },
+          fontFamily: { sans: ['Archivo', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'] }<% if (accent) { %>,
           colors: { blue: <%- JSON.stringify(accent) %> }<% } %>
         }
       }
@@ -452,6 +454,7 @@
 
     /* ---------- Light theme: clean white page, slate accent ---------- */
     html[data-theme="light"] body.bg-neutral-100 { background: #ffffff; }
+    html:not([data-mode="dark"]) body.bg-neutral-100 { background: #ffffff; }
 
     /* Date strip scrolls sideways without a visible scrollbar */
     .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
@@ -700,8 +703,8 @@
   <main id="top">
 
     <!-- Hero: photo slideshow -->
-    <section class="mx-auto max-w-6xl px-5 pt-6 lg:px-8 lg:pt-8">
-      <div id="heroCarousel" class="relative isolate overflow-hidden rounded-3xl bg-neutral-800"
+    <section class="w-full">
+      <div id="heroCarousel" class="relative isolate overflow-hidden bg-neutral-800"
            role="region" aria-roledescription="carousel" aria-label="<%= name %> photos">
 
         <!-- Turf pattern (always behind the photos) -->
@@ -741,50 +744,45 @@
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </button>
 
-        <div class="flex min-h-[224px] flex-col justify-end p-5 text-white sm:min-h-[320px] sm:p-8 lg:min-h-[380px]">
-          <h1 class="max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl"><%= name %></h1>
+        <div class="mx-auto flex min-h-[340px] max-w-6xl flex-col justify-end px-5 pb-8 pt-24 text-white sm:min-h-[440px] sm:pb-12 lg:min-h-[540px] lg:px-8 lg:pb-14">
+          <h1 class="max-w-3xl text-[2.5rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl" style="font-stretch:112%"><%= name %></h1>
           <% if (tenant.address) { %>
-            <p class="mt-2 flex max-w-xl items-start gap-1.5 text-sm text-neutral-200">
-              <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            <p class="mt-3 flex max-w-xl items-start gap-1.5 text-sm text-neutral-200 sm:text-base">
+              <svg class="mt-0.5 h-4 w-4 shrink-0 sm:mt-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
               <span><%= tenant.address %></span>
             </p>
           <% } %>
-
-          <div class="mt-4 flex flex-wrap items-center gap-3 sm:mt-5">
-            <span class="rounded-lg bg-white/15 px-3.5 py-2 text-sm font-semibold backdrop-blur">
-              <span class="font-normal text-neutral-200">Starts from</span> ₹<%= Number(pricing.lowest).toLocaleString('en-IN') %> <span class="font-normal text-neutral-200">/ hour</span>
-            </span>
+          <div class="mt-6 flex flex-wrap items-center gap-3">
+            <a href="#booking" class="rounded-md bg-blue-600 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Book a slot</a>
+            <p class="text-sm text-neutral-100"><span class="text-neutral-300">From</span> <span class="text-lg font-bold">₹<%= Number(pricing.lowest).toLocaleString('en-IN') %></span> <span class="text-neutral-300">per hour</span></p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Quick facts -->
-    <section class="mx-auto max-w-6xl px-5 pt-6 lg:px-8" aria-label="Quick facts">
-      <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <!-- Venue facts -->
+    <section class="border-b border-neutral-200 bg-white" aria-label="Quick facts">
+      <dl class="mx-auto grid max-w-6xl grid-cols-2 lg:grid-cols-4 lg:px-8">
         <% facts.forEach(([key, label, value], i) => { %>
-          <li class="flex items-center gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-neutral-200 <%= i === facts.length - 1 && facts.length % 2 === 1 ? 'col-span-2 sm:col-span-1' : '' %>">
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><%- icon(key, 'h-5 w-5') %></span>
-            <span class="min-w-0">
-              <span class="block text-xs text-neutral-500"><%= label %></span>
-              <span class="block truncate text-sm font-semibold text-neutral-900" title="<%= value %>"><%= value %></span>
-            </span>
-          </li>
+          <div class="min-w-0 border-neutral-200 px-5 py-4 lg:px-6 lg:py-5 <%= i % 2 === 1 ? 'border-l' : '' %> <%= i > 1 ? 'border-t lg:border-t-0' : '' %> <%= i > 0 ? 'lg:border-l' : 'lg:pl-0 lg:border-l-0' %> <%= i === facts.length - 1 && facts.length % 2 === 1 ? 'col-span-2 lg:col-span-1' : '' %>">
+            <dt class="text-xs text-neutral-500"><%= label %></dt>
+            <dd class="mt-0.5 truncate text-base font-semibold text-neutral-900" title="<%= value %>"><%= value %></dd>
+          </div>
         <% }) %>
-      </ul>
+      </dl>
     </section>
 
     <!-- Booking: time slots directly below the banner -->
-    <section id="booking" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8">
-      <div class="flex items-center justify-between gap-3">
-        <h2 class="min-w-0 text-2xl font-extrabold tracking-tight sm:text-3xl">Select your slots</h2>
-        <button type="button" data-pricing-open class="shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold text-blue-700 ring-1 ring-inset ring-blue-600 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">View pricing</button>
-      </div>
-      <p class="mt-2 text-neutral-600">Pick a day, then pick your hourly slots. You can select more than one.<% if (Array.isArray(tenant.operatingDays) && tenant.operatingDays.length && tenant.operatingDays.length < 7) { %> Open <%= tenant.operatingDays.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(", ") %>.<% } %></p>
-
+    <section id="booking" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-16 lg:px-8 lg:pt-20">
+     <div class="grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
+      <div class="lg:sticky lg:top-24 lg:self-start">
+        <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Select your slots</h2>
+        <p class="mt-3 text-neutral-600">Pick a day, then pick your hourly slots. You can select more than one.<% if (Array.isArray(tenant.operatingDays) && tenant.operatingDays.length && tenant.operatingDays.length < 7) { %> Open <%= tenant.operatingDays.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(", ") %>.<% } %></p>
+        <p class="mt-3 text-sm text-neutral-500">Send your request and the turf confirms it. Log in once and your details are filled in for next time.</p>
+        <button type="button" data-pricing-open class="mt-5 inline-block whitespace-nowrap rounded-md px-4 py-2.5 text-sm font-semibold text-blue-700 ring-1 ring-inset ring-blue-600 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">View pricing</button>
       <% if (blockList.length) { const shownBlocks = blockList.slice(0, 4); %>
         <!-- Closures set by the owner, with the reason -->
-        <div class="block-note mt-4" role="note">
+        <div class="block-note mt-6" role="note">
           <p class="font-semibold">Some dates or times are not available</p>
           <ul class="mt-1.5 space-y-1">
             <% shownBlocks.forEach((b) => { %>
@@ -795,7 +793,9 @@
         </div>
       <% } %>
 
-      <div class="mt-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-7">
+      </div>
+      <div class="min-w-0">
+      <div class="rounded-lg border border-neutral-200 bg-white p-4 sm:p-6">
         <div class="flex items-baseline justify-between gap-3">
           <h3 id="dateHeading" class="text-sm font-semibold">Choose a date</h3>
           <p id="dateLabel" class="text-sm text-neutral-500" aria-live="polite"></p>
@@ -830,86 +830,57 @@
 
         <div id="slotNotice" class="block-note mt-7 hidden" role="note" aria-live="polite"></div>
 
-        <div id="slotGrid" class="mt-5 grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-4 lg:grid-cols-6"></div>
+        <div id="slotGrid" class="mt-5 grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-4 lg:grid-cols-5"></div>
 
         <div id="slotEmpty" class="mt-7 hidden rounded-xl border border-dashed border-neutral-300 p-8 text-center">
           <p class="font-semibold">No slots available</p>
           <p class="mt-1 text-sm text-neutral-500">There are no bookable slots on this date. Try another day.</p>
         </div>
       </div>
-    </section>
-
-    <!-- How it works -->
-    <section class="mx-auto max-w-6xl px-5 pt-14 lg:px-8">
-      <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">How booking works</h2>
-      <ol class="mt-6 grid gap-3 sm:grid-cols-3 sm:gap-4">
-        <% [
-          ['1', 'Pick your slots', 'Choose a date and one or more hourly slots.'],
-          ['2', 'Send your request', 'Tap Next. Log in once and your details are filled in for you.'],
-          ['3', 'Get confirmed', 'The turf owner confirms your booking.']
-        ].forEach(([n, title, text]) => { %>
-          <li class="flex items-start gap-4 rounded-2xl bg-white p-5 ring-1 ring-neutral-200">
-            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white"><%= n %></span>
-            <span>
-              <span class="block font-semibold"><%= title %></span>
-              <span class="mt-1 block text-sm text-neutral-600"><%= text %></span>
-            </span>
-          </li>
-        <% }) %>
-      </ol>
+      </div>
+     </div>
     </section>
 
     <!-- Ground details and facilities -->
     <% if (hasGround) { %>
-    <section id="facilities" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-14 lg:px-8">
-      <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl"><%= services.length ? 'Ground & facilities' : 'Ground details' %></h2>
+    <section id="facilities" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-16 lg:px-8 lg:pt-20">
+      <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]"><%= services.length ? 'Ground & facilities' : 'Ground details' %></h2>
 
       <% if (sizeText || surfaceText || sportList.length > 1) { %>
-        <dl class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <dl class="mt-6 divide-y divide-neutral-200 border-y border-neutral-200 text-sm sm:text-base">
           <% if (sportList.length > 1) { %>
-            <div class="rounded-2xl bg-white p-4 ring-1 ring-neutral-200 <%= (sizeText || surfaceText) ? '' : 'sm:col-span-3' %>">
-              <dt class="text-xs text-neutral-500">Sports available</dt>
-              <dd class="mt-2 flex flex-wrap gap-1.5">
-                <% sportList.forEach((sport) => { %><span class="rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-700"><%= sport %></span><% }) %>
-              </dd>
+            <div class="grid gap-1 py-3.5 sm:grid-cols-[12rem_1fr] sm:gap-6">
+              <dt class="text-neutral-500">Sports</dt>
+              <dd class="font-semibold text-neutral-900"><%= sportList.join(', ') %></dd>
             </div>
           <% } %>
           <% if (sizeText) { %>
-            <div class="rounded-2xl bg-white p-4 ring-1 ring-neutral-200">
-              <dt class="text-xs text-neutral-500">Ground size</dt>
-              <dd class="mt-1 text-base font-bold text-neutral-900"><%= sizeText %></dd>
+            <div class="grid gap-1 py-3.5 sm:grid-cols-[12rem_1fr] sm:gap-6">
+              <dt class="text-neutral-500">Ground size</dt>
+              <dd class="font-semibold text-neutral-900"><%= sizeText %></dd>
             </div>
           <% } %>
           <% if (surfaceText) { %>
-            <div class="rounded-2xl bg-white p-4 ring-1 ring-neutral-200">
-              <dt class="text-xs text-neutral-500">Surface</dt>
-              <dd class="mt-1 text-base font-bold text-neutral-900"><%= surfaceText %></dd>
+            <div class="grid gap-1 py-3.5 sm:grid-cols-[12rem_1fr] sm:gap-6">
+              <dt class="text-neutral-500">Surface</dt>
+              <dd class="font-semibold text-neutral-900"><%= surfaceText %></dd>
             </div>
           <% } %>
         </dl>
       <% } %>
 
       <% if (services.length) { %>
-      <div class="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <ul class="mt-8 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
         <% services.forEach(service => { %>
-          <article class="group relative isolate h-36 overflow-hidden rounded-2xl bg-neutral-800 sm:h-40">
-            <img src="<%= imageFor(service) %>" alt="" loading="lazy" decoding="async"
-                 onerror="this.remove()"
-                 class="absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none">
-            <!-- Dark fade so the text is always readable -->
-            <div class="absolute inset-0 -z-10 bg-gradient-to-t from-neutral-950/95 via-neutral-950/55 to-neutral-950/10"></div>
-
-            <div class="flex h-full flex-col justify-end p-3.5 text-white sm:p-4">
-              <div>
-                <h3 class="text-sm font-bold sm:text-base"><%= service.name %></h3>
-                <% if (service.description) { %>
-                  <p class="mt-1 line-clamp-2 text-xs leading-snug text-neutral-200 sm:text-sm"><%= service.description %></p>
-                <% } %>
-              </div>
+          <li class="flex items-start gap-3 border-t border-neutral-200 py-4">
+            <svg class="mt-1 h-4 w-4 shrink-0 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            <div class="min-w-0">
+              <h3 class="font-semibold text-neutral-900"><%= service.name %></h3>
+              <% if (service.description) { %><p class="mt-0.5 text-sm leading-snug text-neutral-600"><%= service.description %></p><% } %>
             </div>
-          </article>
+          </li>
         <% }) %>
-      </div>
+      </ul>
       <% } %>
     </section>
     <% } %>
@@ -942,8 +913,8 @@
            return c;
          };
        %>
-      <section id="gallery" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-14 lg:px-8">
-        <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Gallery</h2>
+      <section id="gallery" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-16 lg:px-8 lg:pt-20">
+        <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Gallery</h2>
         <div class="mt-6 grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 <%= gridCls %>">
           <% shown.forEach((photo, i) => { %>
             <button type="button" data-lightbox="<%= i %>" aria-label="Open photo <%= i + 1 %> of <%= venuePhotos.length %>"
@@ -961,9 +932,9 @@
 
     <!-- Reviews (the owner can hide this section on /dashboard/reviews) -->
     <% if (tenant.showReviews !== false) { %>
-    <section id="reviews" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-14 lg:px-8">
+    <section id="reviews" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-16 lg:px-8 lg:pt-20">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Reviews</h2>
+        <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Reviews</h2>
         <button id="writeReview" type="button" class="hidden rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700">Write a review</button>
       </div>
 
@@ -984,10 +955,10 @@
     <% } %>
 
     <!-- About -->
-    <section id="about" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-14 lg:px-8">
+    <section id="about" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-16 lg:px-8 lg:pt-20">
       <div class="max-w-3xl">
-        <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">About the venue</h2>
-        <p class="mt-4 text-lg leading-relaxed text-neutral-600">
+        <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">About the venue</h2>
+        <p class="mt-4 text-base leading-relaxed text-neutral-600 sm:text-lg">
           <%= tenant.description || 'A great place to play, compete and enjoy your game.' %>
         </p>
       </div>
@@ -995,8 +966,8 @@
 
     <!-- Location -->
     <% if (mapUrl) { %>
-      <section id="location" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-14 lg:px-8">
-        <div class="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200">
+      <section id="location" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-16 lg:px-8 lg:pt-20">
+        <div class="overflow-hidden rounded-lg border border-neutral-200 bg-white">
           <% if (mapEmbed) { %>
             <iframe src="<%= mapEmbed %>" title="Map of <%= name %>" loading="lazy"
                     referrerpolicy="no-referrer-when-downgrade"
@@ -1013,7 +984,7 @@
               </div>
             </div>
             <a href="<%= mapUrl %>" target="_blank" rel="noopener"
-               class="rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700">Get directions</a>
+               class="rounded-md bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700">Get directions</a>
           </div>
         </div>
       </section>
@@ -1021,10 +992,10 @@
 
     <!-- Contact -->
     <% if (hasContact) { %>
-      <section id="contact" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-14 lg:px-8">
-        <div class="flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-white p-5 ring-1 ring-neutral-200 sm:gap-6 sm:p-7">
+      <section id="contact" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-16 lg:px-8 lg:pt-20">
+        <div class="flex flex-wrap items-center justify-between gap-5 border-y border-neutral-200 py-6 sm:gap-6 sm:py-8">
           <div>
-            <h2 class="text-2xl font-bold tracking-tight">Need help with your booking?</h2>
+            <h2 class="text-xl font-bold tracking-tight sm:text-2xl">Need help with a booking?</h2>
             <p class="mt-1 text-sm text-neutral-600">Get in touch with the turf directly.</p>
           </div>
           <!-- Phones: Call, WhatsApp and Email share one line, each button taking an equal part -->
@@ -1044,16 +1015,16 @@
     <% } %>
 
     <!-- FAQ -->
-    <section id="faq" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-14 lg:px-8">
-      <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Frequently asked questions</h2>
-      <div class="mt-6 divide-y divide-neutral-200 overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200">
+    <section id="faq" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-16 lg:px-8 lg:pt-20">
+      <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Frequently asked questions</h2>
+      <div class="mt-6 divide-y divide-neutral-200 border-y border-neutral-200">
         <% faqs.forEach(([question, answer]) => { %>
           <details class="group">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-neutral-900 hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 [&::-webkit-details-marker]:hidden">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-left font-semibold text-neutral-900 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 [&::-webkit-details-marker]:hidden">
               <span><%= question %></span>
               <span class="shrink-0 text-neutral-500 transition-transform group-open:rotate-180"><%- icon('chevron', 'h-5 w-5') %></span>
             </summary>
-            <p class="px-5 pb-4 text-sm leading-relaxed text-neutral-600 sm:text-base"><%= answer %></p>
+            <p class="max-w-2xl pb-5 text-sm leading-relaxed text-neutral-600 sm:text-base"><%= answer %></p>
           </details>
         <% }) %>
       </div>
@@ -2637,13 +2608,14 @@
          changes by itself - no reload, no spinner, and the customer's own selection is kept. */
       const LIVE_MS = 5000;
       let liveBusy = false;
+      let bookingInFlight = false; // true from pressing "Request" until the server answers: no live refresh meanwhile
       let liveSignature = '';
       let liveToken = 0; // bumped on every full load, so a slow quiet fetch never overwrites a newer date
 
       const signatureOf = (data) => JSON.stringify([data.slots || [], data.notices || []]);
 
       async function refreshSlotsQuietly() {
-        if (PREVIEW || liveBusy || document.hidden || !el.date.value) return;
+        if (PREVIEW || liveBusy || bookingInFlight || document.hidden || !el.date.value) return;
         const date = el.date.value;
         const token = liveToken;
         liveBusy = true;
@@ -2655,6 +2627,7 @@
           if (!response.ok) return;
           const data = await response.json();
           if (token !== liveToken || date !== el.date.value) return; // date changed meanwhile
+          if (bookingInFlight) return; // the customer pressed Request while this was loading: their own booking must not look like a clash
           const signature = signatureOf(data);
           if (signature === liveSignature) return; // nothing changed
           liveSignature = signature;
@@ -2730,6 +2703,7 @@
 
         el.submit.disabled = true;
         el.submit.textContent = 'Sending request…';
+        bookingInFlight = true;
         let failure = null;
 
         try {
@@ -2751,9 +2725,13 @@
           el.successId.classList.toggle('hidden', !data.bookingCode);
           el.formView.classList.add('hidden');
           el.successView.classList.remove('hidden');
+          el.modal.classList.remove('hidden'); // make sure the confirmation is on screen
+          document.body.classList.add('overflow-hidden');
+          el.error.classList.add('hidden');
         } catch (error) {
           failure = error.message || 'Something went wrong.';
         } finally {
+          bookingInFlight = false;
           el.submit.disabled = false;
           await loadSlots(); // refresh availability and reset selection either way
         }
