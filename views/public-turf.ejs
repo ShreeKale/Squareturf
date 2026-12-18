@@ -3238,5 +3238,65 @@
   </script>
   <% } %>
 
+  <!-- Phone / browser Back button: closes the open popup or menu first, instead of leaving the website or closing the app -->
+  <script>
+    (function () {
+      'use strict';
+      var overlays = Array.prototype.slice.call(document.querySelectorAll('[data-modal]'));
+      ['guestCard', 'userCard'].forEach(function (id) { var node = document.getElementById(id); if (node) overlays.push(node); });
+      if (!overlays.length || !window.history || !history.pushState || !window.MutationObserver) return;
+
+      var isOpen = function (node) { return !node.classList.contains('hidden'); };
+      var owns = new Map();            // overlay -> true while it holds one history entry
+      var ignorePops = 0;              // popstate events caused by our own history.go()
+      var timer = null;
+
+      function go(count) {
+        if (count <= 0) return;
+        ignorePops += 1;
+        try { history.go(-count); } catch (e) { ignorePops = 0; }
+      }
+
+      /* Compares what is open with the history entries held, then adds or removes entries to match */
+      function reconcile(fromBack) {
+        timer = null;
+        var opened = [], closed = [];
+        overlays.forEach(function (node) {
+          var open = isOpen(node), has = !!owns.get(node);
+          if (open && !has) opened.push(node);
+          else if (!open && has) closed.push(node);
+        });
+        closed.forEach(function (node) { owns.set(node, false); });
+        if (fromBack) {
+          /* The Back button already used one entry. Extra popups closed at the same time used none */
+          go(closed.length - 1);
+        } else {
+          /* A popup closing while another opens (menu to login) keeps the same entry */
+          var paired = Math.min(opened.length, closed.length);
+          opened.slice(0, paired).forEach(function (node) { owns.set(node, true); });
+          opened = opened.slice(paired);
+          go(closed.length - paired);
+        }
+        opened.forEach(function (node) {
+          owns.set(node, true);
+          try { history.pushState({ stLayer: true }, '', location.href); } catch (e) { owns.set(node, false); }
+        });
+      }
+
+      new MutationObserver(function () {
+        if (timer === null) timer = setTimeout(function () { reconcile(false); }, 0);
+      }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
+
+      window.addEventListener('popstate', function () {
+        if (ignorePops > 0) { ignorePops -= 1; return; }
+        if (timer !== null) { clearTimeout(timer); reconcile(false); }
+        if (!overlays.some(isOpen)) return;           // nothing open: Back works as normal
+        /* The popups already close themselves on Esc, topmost first, so reuse that */
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        reconcile(true);
+      });
+    })();
+  </script>
+
 </body>
 </html>
