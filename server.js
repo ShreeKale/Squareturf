@@ -54,6 +54,7 @@ const settingsRouter = require('./routes/settings');
 const blocksRouter = require('./routes/blocks');
 const heroRouter = require('./routes/hero');
 const reviewsRouter = require('./routes/reviews');
+const { istNow, slotEnded, settleBookingStatuses } = require('./utils/bookingStatus');
 const chatButtonRouter = require('./routes/chatButton');
 
 const app = express();
@@ -752,6 +753,7 @@ app.get(
       return res.status(401).json({ message: 'Please log in to see your bookings.' });
     }
 
+    await settleBookingStatuses({ tenant: req.turf._id, customer: customer._id });
     const bookings = await Booking.find({ tenant: req.turf._id, customer: customer._id }).lean();
     const sessions = groupConsecutive(bookings).map((session) => ({
       ...session,
@@ -1036,9 +1038,11 @@ app.get(
   asyncHandler(async (req, res) => {
     const tenant = req.user.tenant;
 
+    await settleBookingStatuses({ tenant: tenant._id });
     const bookings = await Booking.find({ tenant: tenant._id }).lean();
 
-    const analytics = buildAnalytics(bookings, {
+    /* Expired requests never became real bookings, so they stay out of the numbers and charts */
+    const analytics = buildAnalytics(bookings.filter((b) => b.status !== 'expired'), {
       range: req.query.range,
       today: getLocalDateString(),
       nowTime: getLocalTimeString(),
@@ -1055,7 +1059,8 @@ app.get(
       tenant,
       total: bookings.length,
       analytics,
-      recentBookings
+      recentBookings,
+      nowInfo: istNow()
     });
   })
 );
@@ -1081,6 +1086,7 @@ const bookingActionLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 
 async function loadBookingRequest(requestId, token) {
   if (!/^[a-f0-9]{24}$/.test(String(requestId)) || !bookingMail.tokenIsValid(requestId, token)) return null;
 
+  await settleBookingStatuses({ requestId });
   const bookings = await Booking.find({ requestId }).sort({ date: 1, startTime: 1 });
   if (!bookings.length) return null;
 
@@ -1093,8 +1099,12 @@ async function applyBookingAction(action, bookings, tenant) {
   const ids = (list) => list.map((b) => b._id);
 
   if (action === 'confirm') {
-    const targets = bookings.filter((b) => b.status === 'pending' || b.status === 'cancelled');
-    if (!targets.length) return { message: 'Already confirmed. Nothing to change.' };
+    const targets = bookings.filter((b) => (b.status === 'pending' || b.status === 'cancelled') && !slotEnded(b));
+    if (!targets.length) {
+      return bookings.some((b) => slotEnded(b) && b.status !== 'completed')
+        ? { error: 'This slot has already passed, so it can no longer be confirmed.' }
+        : { message: 'Already confirmed. Nothing to change.' };
+    }
 
     /* A cancelled request can only be reopened if nobody else took the time meanwhile */
     for (const booking of targets.filter((b) => b.status === 'cancelled')) {
@@ -1205,11 +1215,13 @@ app.get(
   asyncHandler(async (req, res) => {
     const tenant = await Tenant.findById(req.user.tenant._id).lean();
 
+    await settleBookingStatuses({ tenant: tenant._id });
+
     const bookings = await Booking.find({ tenant: tenant._id })
       .sort({ date: -1, startTime: 1 })
       .lean();
 
-    res.render('bookings', { title: 'Bookings', tenant, bookings });
+    res.render('bookings', { title: 'Bookings', tenant, bookings, nowInfo: istNow() });
   })
 );
 
@@ -1294,6 +1306,11 @@ app.post(
 
     if (!booking) {
       return renderError(res, 404, 'Booking not found', 'The booking could not be found.');
+    }
+
+    /* A finished slot cannot be confirmed or reopened */
+    if (ACTIVE_BOOKING_STATUSES.includes(status) && slotEnded(booking)) {
+      return renderError(res, 400, 'Slot already ended', 'This slot has already ended, so it can no longer be confirmed or reopened.');
     }
 
     /* Bringing a booking back must not clash with another active booking */

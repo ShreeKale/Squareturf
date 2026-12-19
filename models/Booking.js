@@ -25,7 +25,7 @@ const bookingSchema = new mongoose.Schema({
   paidAt: { type: Date, default: null },
   status: {
     type: String,
-    enum: ['pending', 'confirmed', 'cancelled', 'completed'],
+    enum: ['pending', 'confirmed', 'cancelled', 'completed', 'expired'], // expired: pending when the slot ended; completed: confirmed when the slot ended (see utils/bookingStatus.js)
     default: 'pending'
   },
 
