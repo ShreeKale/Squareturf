@@ -19,33 +19,37 @@
 
   const formatAmount = (value) => '₹' + (Number(value) || 0).toLocaleString('en-IN');
 
-  const now = new Date();
-  const today = [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, '0'),
-    String(now.getDate()).padStart(2, '0')
-  ].join('-');
+  const today = nowInfo.date;   // India time
 %>
 
 <!-- Page header -->
-<div class="mb-8 flex flex-wrap items-start justify-between gap-4">
-  <div>
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4 sm:mb-8">
+  <div class="min-w-0">
     <a href="/dashboard" class="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900">
       <i data-lucide="arrow-left" class="h-4 w-4"></i>Dashboard
     </a>
-    <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900">Bookings</h1>
-    <p class="mt-1 text-neutral-600">Create and manage manual bookings.</p>
+    <h1 class="mt-3 text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">Bookings</h1>
+    <p class="mt-1 text-neutral-600">Add walk-in bookings and manage every booking.</p>
   </div>
+  <button id="openAdd" type="button" aria-expanded="false" aria-controls="addPanel"
+    class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-neutral-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:w-auto">
+    <i data-lucide="plus" class="h-4 w-4"></i>Add booking
+  </button>
 </div>
 
-<!-- Add booking -->
-<section class="mb-8 rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200">
-  <div class="border-b border-neutral-200 px-5 py-4 sm:px-6">
-    <h2 class="text-lg font-bold text-neutral-900">Add booking</h2>
-    <p class="mt-0.5 text-sm text-neutral-500">Use this for walk-in and phone bookings. Pick a date, then tap the slots to book.</p>
+<!-- Add booking: hidden until the owner asks for it -->
+<section id="addPanel" class="mb-8 hidden rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200" aria-label="Add booking">
+  <div class="flex items-start justify-between gap-3 border-b border-neutral-200 px-4 py-4 sm:px-6">
+    <div class="min-w-0">
+      <h2 class="text-lg font-bold text-neutral-900">Add booking</h2>
+      <p class="mt-0.5 text-sm text-neutral-500">For walk-in and phone bookings. Pick a date, then tap the slots to book.</p>
+    </div>
+    <button id="closeAdd" type="button" aria-label="Close" class="shrink-0 rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+      <i data-lucide="x" class="h-5 w-5"></i>
+    </button>
   </div>
 
-  <form id="addBookingForm" method="post" action="/dashboard/bookings" class="space-y-6 p-5 sm:p-6">
+  <form id="addBookingForm" method="post" action="/dashboard/bookings" class="space-y-6 p-4 sm:p-6">
 
     <!-- Customer -->
     <div class="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -116,11 +120,45 @@
   </form>
 </section>
 
+<!-- Refund policy: editable here, shown on the website -->
+<section id="refund-policy" class="mb-8 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-6">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h2 class="text-lg font-bold text-neutral-900">Refund policy</h2>
+      <p class="mt-0.5 text-sm text-neutral-500">Customers read this from the "Refund policy" link on your website.</p>
+    </div>
+    <button id="editPolicy" type="button" aria-expanded="false" aria-controls="policyForm" class="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold text-neutral-800 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-50">
+      <i data-lucide="pencil" class="h-4 w-4"></i><span id="editPolicyLabel"><%= tenant.refundPolicy ? 'Edit' : 'Add' %></span>
+    </button>
+  </div>
+
+  <div id="policyView" class="mt-4">
+    <% const policyLines = String(tenant.refundPolicy || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean); %>
+    <% if (policyLines.length) { %>
+      <ul class="list-disc space-y-1 pl-5 text-sm text-neutral-700">
+        <% policyLines.forEach((line) => { %><li><%= line %></li><% }) %>
+      </ul>
+    <% } else { %>
+      <p class="rounded-lg bg-neutral-50 px-4 py-3 text-sm text-neutral-600">No policy added yet, so your website shows the standard policy. Tap Add to write your own.</p>
+    <% } %>
+  </div>
+
+  <form id="policyForm" method="post" action="/dashboard/refund-policy" class="mt-4 hidden">
+    <label for="refundPolicyText" class="<%= labelCls %>">Your refund policy</label>
+    <textarea id="refundPolicyText" name="refundPolicy" rows="6" maxlength="1500" placeholder="One rule per line, for example: Cancel 6 hours before your slot for a full refund." class="<%= inputCls %>"><%= tenant.refundPolicy || '' %></textarea>
+    <p class="mt-1.5 text-xs text-neutral-500">One rule per line. Leave empty to show the standard policy. <span id="policyCount">0</span> / 1500</p>
+    <div class="mt-4 flex flex-col gap-2 sm:flex-row">
+      <button type="submit" class="rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-neutral-700">Save policy</button>
+      <button id="cancelPolicy" type="button" class="rounded-lg px-5 py-2.5 text-sm font-semibold text-neutral-700 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-50">Cancel</button>
+    </div>
+  </form>
+</section>
+
 <!-- All bookings -->
 <section class="rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200">
-  <div class="flex items-center justify-between border-b border-neutral-200 px-5 py-4 sm:px-6">
+  <div class="flex items-center justify-between gap-3 border-b border-neutral-200 px-4 py-4 sm:px-6">
     <h2 class="text-lg font-bold text-neutral-900">All bookings</h2>
-    <span class="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600"><%= bookings.length %> total</span>
+    <span id="countPill" class="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600"><%= bookings.length %> total</span>
   </div>
 
   <% if (!bookings.length) { %>
@@ -129,11 +167,105 @@
         <i data-lucide="calendar-x" class="h-6 w-6"></i>
       </span>
       <p class="mt-4 font-semibold text-neutral-900">No bookings yet</p>
-      <p class="mt-1 text-sm text-neutral-500">Bookings you add above will appear here.</p>
+      <p class="mt-1 text-sm text-neutral-500">Tap Add booking to create one.</p>
     </div>
   <% } else { %>
-    <div class="overflow-x-auto">
-      <table class="w-full min-w-[1040px] text-left text-sm">
+
+    <!-- Filters -->
+    <form id="filters" class="border-b border-neutral-200 px-4 py-4 sm:px-6" onsubmit="return false" aria-label="Filter bookings">
+      <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <label class="col-span-2 md:col-span-2">
+          <span class="sr-only">Search</span>
+          <input id="fSearch" type="search" placeholder="Search name, phone or booking ID" autocomplete="off" class="<%= inputCls %> !mt-0">
+        </label>
+        <label class="text-xs font-medium text-neutral-600">Status
+          <select id="fStatus" class="<%= inputCls %> !mt-1">
+            <option value="">All</option>
+            <option value="pending">Pending</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="expired">Expired</option>
+          </select>
+        </label>
+        <label class="text-xs font-medium text-neutral-600">Payment
+          <select id="fPay" class="<%= inputCls %> !mt-1">
+            <option value="">All</option>
+            <option value="paid">Paid</option>
+            <option value="unpaid">Unpaid</option>
+          </select>
+        </label>
+        <label class="col-span-2 text-xs font-medium text-neutral-600 md:col-span-1">When
+          <select id="fWhen" class="<%= inputCls %> !mt-1">
+            <option value="">All dates</option>
+            <option value="today">Today</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="past">Past</option>
+            <option value="date">A specific date…</option>
+          </select>
+        </label>
+        <label id="fDateWrap" class="col-span-2 hidden text-xs font-medium text-neutral-600 md:col-span-2">Date
+          <input id="fDate" type="date" class="<%= inputCls %> !mt-1">
+        </label>
+      </div>
+      <div class="mt-3 flex items-center justify-between gap-3 text-sm">
+        <p id="fCount" class="text-neutral-600" aria-live="polite"></p>
+        <button id="fClear" type="button" class="hidden font-semibold text-blue-600 hover:underline">Clear filters</button>
+      </div>
+    </form>
+
+    <!-- Phone: one card per booking -->
+    <ul id="cardList" class="divide-y divide-neutral-200 md:hidden">
+      <% bookings.forEach(b => {
+           const status = String(b.status || '').toLowerCase();
+           const badge  = statusStyles[status] || 'bg-neutral-100 text-neutral-700 ring-neutral-500/20';
+           const over   = slotOver(b);
+           const canEdit = !over && statuses.includes(status);
+           const search = [b.customerName, b.customerPhone, b.bookingCode].join(' ').toLowerCase(); %>
+        <li data-row data-status="<%= status %>" data-pay="<%= b.paymentStatus === 'paid' ? 'paid' : 'unpaid' %>" data-date="<%= b.date %>" data-search="<%= search %>" class="px-4 py-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="truncate font-semibold text-neutral-900"><%= b.customerName %></p>
+              <p class="mt-0.5 text-sm text-neutral-500"><%= b.customerPhone %></p>
+            </div>
+            <span class="inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset <%= badge %>"><%= b.status %></span>
+          </div>
+
+          <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+            <div><dt class="text-xs text-neutral-500">Date</dt><dd class="font-medium text-neutral-800"><%= b.date %></dd></div>
+            <div><dt class="text-xs text-neutral-500">Time</dt><dd class="font-medium text-neutral-800"><%= b.startTime %>–<%= b.endTime %></dd></div>
+            <div><dt class="text-xs text-neutral-500">Amount</dt><dd class="font-semibold text-neutral-900"><%= formatAmount(b.amount) %></dd></div>
+            <div><dt class="text-xs text-neutral-500">Booking ID</dt><dd class="break-all font-mono text-xs font-semibold text-neutral-800"><%= b.bookingCode || '—' %></dd></div>
+          </dl>
+
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <% if (status !== 'cancelled') { %>
+              <form method="post" action="/dashboard/bookings/<%= b._id %>/payment" class="w-full">
+                <input type="hidden" name="returnTo" value="/dashboard/bookings">
+                <label class="sr-only" for="pay-m-<%= b._id %>">Payment for <%= b.customerName %></label>
+                <select id="pay-m-<%= b._id %>" name="paymentStatus" onchange="this.form.submit()" class="w-full rounded-lg border py-2.5 pl-3 pr-8 text-sm font-semibold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 <%= b.paymentStatus === 'paid' ? 'border-green-600/30 bg-green-50 text-green-700' : 'border-neutral-300 bg-white text-neutral-800' %>">
+                  <option value="paid" <%= b.paymentStatus === 'paid' ? 'selected' : '' %>>Paid</option>
+                  <option value="unpaid" <%= b.paymentStatus === 'paid' ? '' : 'selected' %>>Unpaid</option>
+                </select>
+              </form>
+            <% } %>
+            <% if (canEdit) { %>
+              <form method="post" action="/dashboard/bookings/<%= b._id %>/status" class="flex w-full items-center gap-2">
+                <label class="sr-only" for="status-m-<%= b._id %>">Status for <%= b.customerName %></label>
+                <select id="status-m-<%= b._id %>" name="status" class="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white py-2.5 pl-3 pr-8 text-sm capitalize text-neutral-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100">
+                  <% statuses.forEach(s => { %><option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= s %></option><% }) %>
+                </select>
+                <button type="submit" class="shrink-0 rounded-lg bg-white px-3.5 py-2.5 text-sm font-semibold text-neutral-800 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-50">Save</button>
+              </form>
+            <% } %>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+
+    <!-- Tablet and computer: table -->
+    <div class="hidden overflow-x-auto md:block">
+      <table id="tableList" class="w-full min-w-[960px] text-left text-sm">
         <thead class="bg-neutral-50 text-xs font-semibold text-neutral-500">
           <tr>
             <th scope="col" class="px-5 py-3 sm:px-6">Booking ID</th>
@@ -150,8 +282,9 @@
         <tbody class="divide-y divide-neutral-200">
           <% bookings.forEach(b => {
                const status = String(b.status || '').toLowerCase();
-               const badge  = statusStyles[status] || 'bg-neutral-100 text-neutral-700 ring-neutral-500/20'; %>
-            <tr class="hover:bg-neutral-50">
+               const badge  = statusStyles[status] || 'bg-neutral-100 text-neutral-700 ring-neutral-500/20';
+               const search = [b.customerName, b.customerPhone, b.bookingCode].join(' ').toLowerCase(); %>
+            <tr data-row data-status="<%= status %>" data-pay="<%= b.paymentStatus === 'paid' ? 'paid' : 'unpaid' %>" data-date="<%= b.date %>" data-search="<%= search %>" class="hover:bg-neutral-50">
               <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-semibold text-neutral-800 sm:px-6"><%= b.bookingCode || '—' %></td>
               <td class="px-4 py-3.5">
                 <p class="font-medium text-neutral-900"><%= b.customerName %></p>
@@ -199,6 +332,8 @@
         </tbody>
       </table>
     </div>
+
+    <p id="noMatch" class="hidden px-5 py-12 text-center text-sm text-neutral-500">No bookings match these filters.</p>
   <% } %>
 </section>
 
@@ -208,6 +343,7 @@
 
     const SLUG  = <%- JSON.stringify(tenant.slug) %>;
     const PRICE = <%= Number(tenant.pricePerHour) || 0 %>;
+    const NOW   = <%- JSON.stringify(nowInfo) %>;   // India time: { date, time }
 
     const $ = (id) => document.getElementById(id);
     const el = {
@@ -235,6 +371,7 @@
       const d = new Date(); d.setHours(h, m, 0, 0);
       return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
     };
+    const toMinutes = (value) => { const [h, m] = String(value).split(':').map(Number); return h * 60 + (m || 0); };
     const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
     const isNext = (i) => i > 0 && slots[i].startTime === slots[i - 1].endTime; // slot i follows slot i-1 directly
 
@@ -335,6 +472,12 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Unable to load availability.');
         slots = data.slots || [];
+
+        /* Today: show slots from the current hour onwards (earlier hours are over) */
+        if (date === NOW.date) {
+          const fromMinutes = Math.floor(toMinutes(NOW.time) / 60) * 60;
+          slots = slots.filter((slot) => toMinutes(slot.startTime) >= fromMinutes);
+        }
         el.grid.replaceChildren(...slots.map(makeSlot));
         el.empty.classList.toggle('hidden', slots.length > 0);
       } catch (err) {
@@ -356,7 +499,80 @@
       }
     });
 
-    loadSlots();
+    /* ---------- Add booking panel: closed until the owner taps Add booking ---------- */
+    const panel = $('addPanel'), openAdd = $('openAdd'), closeAdd = $('closeAdd');
+    function setPanel(open) {
+      panel.classList.toggle('hidden', !open);
+      openAdd.setAttribute('aria-expanded', String(open));
+      if (open) {
+        loadSlots();                                    // fresh slots every time it opens
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const first = panel.querySelector('input[name="customerName"]');
+        if (first) setTimeout(() => first.focus({ preventScroll: true }), 300);
+      } else {
+        range = null; paint();
+      }
+    }
+    openAdd.addEventListener('click', () => setPanel(panel.classList.contains('hidden')));
+    closeAdd.addEventListener('click', () => { setPanel(false); openAdd.focus(); });
+
+    /* ---------- Refund policy editor ---------- */
+    const policyForm = $('policyForm'), policyView = $('policyView'), editPolicy = $('editPolicy');
+    if (policyForm) {
+      const text = $('refundPolicyText'), count = $('policyCount');
+      const showEditor = (on) => {
+        policyForm.classList.toggle('hidden', !on);
+        policyView.classList.toggle('hidden', on);
+        editPolicy.classList.toggle('hidden', on);
+        editPolicy.setAttribute('aria-expanded', String(on));
+        if (on) text.focus();
+      };
+      const updateCount = () => { count.textContent = text.value.length; };
+      editPolicy.addEventListener('click', () => showEditor(true));
+      $('cancelPolicy').addEventListener('click', () => { text.value = text.defaultValue; updateCount(); showEditor(false); });
+      text.addEventListener('input', updateCount);
+      updateCount();
+    }
+
+    /* ---------- Filters (the page already holds every booking, so this is instant) ---------- */
+    const filters = $('filters');
+    if (filters) {
+      const rows = [...document.querySelectorAll('[data-row]')];
+      const f = { q: $('fSearch'), status: $('fStatus'), pay: $('fPay'), when: $('fWhen'), date: $('fDate') };
+      const dateWrap = $('fDateWrap'), clear = $('fClear'), countText = $('fCount'), none = $('noMatch'), pill = $('countPill');
+      const total = rows.length / 2;                    // every booking is in the phone list and in the table
+
+      function apply() {
+        const q = f.q.value.trim().toLowerCase();
+        dateWrap.classList.toggle('hidden', f.when.value !== 'date');
+
+        let shown = 0;
+        rows.forEach((row) => {
+          const d = row.dataset;
+          let ok = true;
+          if (q && !d.search.includes(q)) ok = false;
+          if (f.status.value && d.status !== f.status.value) ok = false;
+          if (f.pay.value && d.pay !== f.pay.value) ok = false;
+          if (f.when.value === 'today' && d.date !== NOW.date) ok = false;
+          if (f.when.value === 'upcoming' && d.date <= NOW.date) ok = false;
+          if (f.when.value === 'past' && d.date >= NOW.date) ok = false;
+          if (f.when.value === 'date' && f.date.value && d.date !== f.date.value) ok = false;
+          row.classList.toggle('hidden', !ok);
+          if (ok) shown += 1;
+        });
+        shown /= 2;
+
+        const active = q || f.status.value || f.pay.value || f.when.value;
+        clear.classList.toggle('hidden', !active);
+        countText.textContent = active ? `Showing ${shown} of ${total}` : `${total} ${total === 1 ? 'booking' : 'bookings'}`;
+        pill.textContent = active ? `${shown} of ${total}` : `${total} total`;
+        none.classList.toggle('hidden', shown > 0);
+      }
+
+      ['input', 'change'].forEach((type) => filters.addEventListener(type, apply));
+      clear.addEventListener('click', () => { filters.reset(); apply(); });
+      apply();
+    }
   })();
 </script>
 
