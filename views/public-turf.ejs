@@ -390,6 +390,11 @@
     }
     .selection-bar[hidden] { display: none; }
 
+    /* Menu arrow: points down when closed, flips up while the menu is open */
+    .menu-arrow { transition: transform .18s ease; }
+    button[aria-expanded="true"] > .menu-arrow { transform: rotate(180deg); }
+    @media (prefers-reduced-motion: reduce) { .menu-arrow { transition: none; } }
+
     /* ---------- Dark theme: dark surfaces, light text (the accent colour comes from the theme) ---------- */
     html[data-mode="dark"] { color-scheme: dark; }
     html[data-mode="dark"] body.bg-neutral-100 { background: #0a0a0a; color: #f5f5f5; }
@@ -531,7 +536,7 @@
           <button id="guestBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="guestCard"
             class="flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-neutral-800 hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600">
             Log in
-            <%- icon('chevron', 'h-4 w-4 shrink-0 text-neutral-500') %>
+            <%- icon('chevron', 'h-4 w-4 shrink-0 text-neutral-500 menu-arrow') %>
           </button>
 
           <div id="guestCard" role="menu" aria-label="Menu"
@@ -606,7 +611,7 @@
             <span id="userInitial" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white"><%= currentCustomer ? initialOf(currentCustomer.name) : '' %></span>
             <span id="userFirstName" class="max-w-[4.5rem] truncate sm:hidden"><%= currentCustomer ? firstName(currentCustomer.name) : '' %></span>
             <span id="userFullName" class="hidden max-w-[10rem] truncate sm:inline"><%= currentCustomer ? currentCustomer.name : '' %></span>
-            <%- icon('chevron', 'h-4 w-4 shrink-0 text-neutral-500') %>
+            <%- icon('chevron', 'h-4 w-4 shrink-0 text-neutral-500 menu-arrow') %>
           </button>
 
           <!-- User card -->
@@ -1106,8 +1111,8 @@
       </div>
       <div class="flex items-center gap-2">
         <button id="clearBtn" type="button" aria-label="Clear selected slots" title="Clear selection"
-          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-neutral-600 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-neutral-700 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
         <button id="nextBtn" type="button"
           style="background:var(--accent);color:#fff;"
