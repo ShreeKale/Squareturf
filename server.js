@@ -54,6 +54,7 @@ const settingsRouter = require('./routes/settings');
 const blocksRouter = require('./routes/blocks');
 const heroRouter = require('./routes/hero');
 const reviewsRouter = require('./routes/reviews');
+const chatButtonRouter = require('./routes/chatButton');
 
 const app = express();
 
@@ -1067,6 +1068,7 @@ app.use('/dashboard/website', settingsRouter);
 app.use('/dashboard/blocks', blocksRouter);
 app.use('/dashboard/hero', heroRouter);
 app.use('/dashboard/reviews', reviewsRouter);
+app.use('/dashboard/chat-button', chatButtonRouter);
 
 /* =========================================================
    BOOKING EMAIL BUTTONS (Confirm / Paid / Cancel / Unpaid)

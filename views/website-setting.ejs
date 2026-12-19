@@ -217,6 +217,19 @@
 
     <button type="submit" class="w-full rounded-lg bg-neutral-900 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-400">Save website settings</button>
   </form>
+
+  <!-- WhatsApp chat button: saves on its own, separate from the big form above -->
+  <section id="whatsapp" class="<%= card %> mt-6">
+    <h2 class="<%= h2Cls %>">WhatsApp chat button</h2>
+    <p class="mt-1 text-sm text-neutral-600">A round green WhatsApp button floats at the bottom right of your website. Visitors tap it to message you. It uses the WhatsApp number above, or your phone number if that is empty.</p>
+    <% const waOn = tenant.showWhatsappButton === true; %>
+    <form method="post" action="/dashboard/chat-button" class="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <p class="text-sm font-medium text-neutral-800">The button is currently <span class="font-bold"><%= waOn ? 'showing' : 'hidden' %></span>.</p>
+      <input type="hidden" name="show" value="<%= waOn ? 'false' : 'true' %>">
+      <button type="submit" class="rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-neutral-700"><%= waOn ? 'Hide button' : 'Show button' %></button>
+    </form>
+    <p class="mt-3 text-xs text-neutral-500">The Call, WhatsApp and Email buttons under "Need help with a booking?" are not affected.</p>
+  </section>
 </div>
 
 <script>
