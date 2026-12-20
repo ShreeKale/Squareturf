@@ -115,7 +115,8 @@
     form.addEventListener('submit', (event) => {
       if (input.files.length + HAVE - removing() > MAX) {
         event.preventDefault();
-        alert(`The slideshow holds up to ${MAX} images. Remove some first, or choose fewer.`);
+        const note = `The slideshow holds up to ${MAX} images. Remove some first, or choose fewer.`;
+        if (window.stAlert) window.stAlert(note, 'Too many images'); else alert(note);
         return;
       }
       const button = document.getElementById('saveBtn');

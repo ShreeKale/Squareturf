@@ -149,7 +149,7 @@
           <input id="fSearch" type="search" placeholder="Search name, phone or booking ID" autocomplete="off" class="<%= inputCls %> !mt-0">
         </label>
         <label class="text-xs font-medium text-neutral-600">Status
-          <select id="fStatus" class="<%= inputCls %> !mt-1">
+          <select id="fStatus" data-st-select data-st-title="Status" class="<%= inputCls %> !mt-1">
             <option value="">All</option>
             <option value="pending">Pending</option>
             <option value="confirmed">Confirmed</option>
@@ -159,14 +159,14 @@
           </select>
         </label>
         <label class="text-xs font-medium text-neutral-600">Payment
-          <select id="fPay" class="<%= inputCls %> !mt-1">
+          <select id="fPay" data-st-select data-st-title="Payment" class="<%= inputCls %> !mt-1">
             <option value="">All</option>
             <option value="paid">Paid</option>
             <option value="unpaid">Unpaid</option>
           </select>
         </label>
         <label class="col-span-2 text-xs font-medium text-neutral-600 md:col-span-1">When
-          <select id="fWhen" class="<%= inputCls %> !mt-1">
+          <select id="fWhen" data-st-select data-st-title="When" class="<%= inputCls %> !mt-1">
             <option value="">All dates</option>
             <option value="today">Today</option>
             <option value="upcoming">Upcoming</option>
@@ -210,7 +210,7 @@
               <form method="post" action="/dashboard/bookings/<%= b._id %>/payment" data-ajax data-swap="bookingRows" class="<%= canEdit ? 'w-[38%] shrink-0' : 'w-full' %>">
                 <input type="hidden" name="returnTo" value="/dashboard/bookings">
                 <label class="sr-only" for="pay-m-<%= b._id %>">Payment for <%= b.customerName %></label>
-                <select id="pay-m-<%= b._id %>" name="paymentStatus" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" class="w-full rounded-lg border py-2.5 pl-3 pr-8 text-sm font-semibold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 <%= b.paymentStatus === 'paid' ? 'border-green-600/30 bg-green-50 text-green-700' : 'border-neutral-300 bg-white text-neutral-800' %>">
+                <select id="pay-m-<%= b._id %>" name="paymentStatus" data-st-select data-st-title="Payment" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" class="w-full rounded-lg border py-2.5 pl-3 pr-8 text-sm font-semibold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 <%= b.paymentStatus === 'paid' ? 'border-green-600/30 bg-green-50 text-green-700' : 'border-neutral-300 bg-white text-neutral-800' %>">
                   <option value="paid" <%= b.paymentStatus === 'paid' ? 'selected' : '' %>>Paid</option>
                   <option value="unpaid" <%= b.paymentStatus === 'paid' ? '' : 'selected' %>>Unpaid</option>
                 </select>
@@ -219,7 +219,7 @@
             <% if (canEdit) { %>
               <form method="post" action="/dashboard/bookings/<%= b._id %>/status" data-ajax data-swap="bookingRows" class="flex min-w-0 flex-1 items-center gap-2">
                 <label class="sr-only" for="status-m-<%= b._id %>">Status for <%= b.customerName %></label>
-                <select id="status-m-<%= b._id %>" name="status" class="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white py-2.5 pl-3 pr-8 text-sm capitalize text-neutral-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100">
+                <select id="status-m-<%= b._id %>" name="status" data-st-select data-st-title="Booking status" class="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white py-2.5 pl-3 pr-8 text-sm capitalize text-neutral-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100">
                   <% statuses.forEach(s => { %><option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= s %></option><% }) %>
                 </select>
                 <button type="submit" class="shrink-0 rounded-lg bg-white px-3.5 py-2.5 text-sm font-semibold text-neutral-800 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-50">Save</button>
@@ -270,7 +270,7 @@
                   <form method="post" action="/dashboard/bookings/<%= b._id %>/payment" data-ajax data-swap="bookingRows">
                     <input type="hidden" name="returnTo" value="/dashboard/bookings">
                     <label class="sr-only" for="pay-<%= b._id %>">Payment for <%= b.customerName %></label>
-                    <select id="pay-<%= b._id %>" name="paymentStatus" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" class="rounded-lg border py-1.5 pl-2.5 pr-8 text-sm font-semibold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 <%= b.paymentStatus === 'paid' ? 'border-green-600/30 bg-green-50 text-green-700' : 'border-neutral-300 bg-white text-neutral-800' %>">
+                    <select id="pay-<%= b._id %>" name="paymentStatus" data-st-select data-st-title="Payment" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" class="rounded-lg border py-1.5 pl-2.5 pr-8 text-sm font-semibold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 <%= b.paymentStatus === 'paid' ? 'border-green-600/30 bg-green-50 text-green-700' : 'border-neutral-300 bg-white text-neutral-800' %>">
                       <option value="paid" <%= b.paymentStatus === 'paid' ? 'selected' : '' %>>Paid</option>
                       <option value="unpaid" <%= b.paymentStatus === 'paid' ? '' : 'selected' %>>Unpaid</option>
                     </select>
@@ -283,7 +283,7 @@
                 <% } else { %>
                   <form method="post" action="/dashboard/bookings/<%= b._id %>/status" data-ajax data-swap="bookingRows" class="flex items-center gap-2">
                     <label class="sr-only" for="status-<%= b._id %>">Status for <%= b.customerName %></label>
-                    <select id="status-<%= b._id %>" name="status" class="rounded-lg border border-neutral-300 bg-white py-1.5 pl-2.5 pr-8 text-sm capitalize text-neutral-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100">
+                    <select id="status-<%= b._id %>" name="status" data-st-select data-st-title="Booking status" class="rounded-lg border border-neutral-300 bg-white py-1.5 pl-2.5 pr-8 text-sm capitalize text-neutral-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100">
                       <% statuses.forEach(s => { %>
                         <option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= s %></option>
                       <% }) %>

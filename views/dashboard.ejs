@@ -79,7 +79,7 @@
         `<input type="hidden" name="status" value="${status}">` +
         `<input type="hidden" name="returnTo" value="/dashboard">` +
         `<button type="submit" class="${buttonBase} ${buttonTones[tone]}"` +
-          `${tone === 'danger' ? ` onclick="return confirm('Cancel this booking?')"` : ''}>${label}</button>` +
+          `${tone === 'danger' ? ` data-confirm="Cancel this booking?" data-confirm-text="The slot is released and other customers can book it again." data-confirm-yes="Yes, cancel it" data-confirm-no="Keep booking"` : ''}>${label}</button>` +
       `</form>`
     );
 
@@ -89,7 +89,7 @@
         `<form method="post" action="/dashboard/bookings/${b._id}/payment" class="m-0" data-ajax data-swap="overviewStrip,recentBookings,attentionToday,analytics" data-loader="recentBookings">` +
           `<input type="hidden" name="returnTo" value="/dashboard">` +
           `<label class="sr-only" for="pay-${b._id}">Payment</label>` +
-          `<select id="pay-${b._id}" name="paymentStatus" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" ` +
+          `<select id="pay-${b._id}" name="paymentStatus" data-st-select data-st-title="Payment" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" ` +
             `class="rounded-md border py-1.5 pl-2 pr-7 text-xs font-semibold outline-none focus:border-blue-600 md:py-1 ${paid ? 'border-green-600/30 bg-green-50 text-green-700' : 'border-neutral-300 bg-white text-neutral-800'}">` +
             `<option value="paid"${paid ? ' selected' : ''}>Paid</option>` +
             `<option value="unpaid"${paid ? '' : ' selected'}>Unpaid</option>` +
