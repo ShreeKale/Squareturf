@@ -184,6 +184,7 @@
       </div>
     </form>
 
+    <div id="bookingRows">
     <!-- Phone: one card per booking -->
     <ul id="cardList" class="divide-y divide-neutral-200 md:hidden">
       <% bookings.forEach(b => {
@@ -206,17 +207,17 @@
 
           <div class="mt-2.5 flex items-center gap-2">
             <% if (status !== 'cancelled') { %>
-              <form method="post" action="/dashboard/bookings/<%= b._id %>/payment" class="<%= canEdit ? 'w-[38%] shrink-0' : 'w-full' %>">
+              <form method="post" action="/dashboard/bookings/<%= b._id %>/payment" data-ajax data-swap="bookingRows" class="<%= canEdit ? 'w-[38%] shrink-0' : 'w-full' %>">
                 <input type="hidden" name="returnTo" value="/dashboard/bookings">
                 <label class="sr-only" for="pay-m-<%= b._id %>">Payment for <%= b.customerName %></label>
-                <select id="pay-m-<%= b._id %>" name="paymentStatus" onchange="this.form.submit()" class="w-full rounded-lg border py-2.5 pl-3 pr-8 text-sm font-semibold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 <%= b.paymentStatus === 'paid' ? 'border-green-600/30 bg-green-50 text-green-700' : 'border-neutral-300 bg-white text-neutral-800' %>">
+                <select id="pay-m-<%= b._id %>" name="paymentStatus" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" class="w-full rounded-lg border py-2.5 pl-3 pr-8 text-sm font-semibold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 <%= b.paymentStatus === 'paid' ? 'border-green-600/30 bg-green-50 text-green-700' : 'border-neutral-300 bg-white text-neutral-800' %>">
                   <option value="paid" <%= b.paymentStatus === 'paid' ? 'selected' : '' %>>Paid</option>
                   <option value="unpaid" <%= b.paymentStatus === 'paid' ? '' : 'selected' %>>Unpaid</option>
                 </select>
               </form>
             <% } %>
             <% if (canEdit) { %>
-              <form method="post" action="/dashboard/bookings/<%= b._id %>/status" class="flex min-w-0 flex-1 items-center gap-2">
+              <form method="post" action="/dashboard/bookings/<%= b._id %>/status" data-ajax data-swap="bookingRows" class="flex min-w-0 flex-1 items-center gap-2">
                 <label class="sr-only" for="status-m-<%= b._id %>">Status for <%= b.customerName %></label>
                 <select id="status-m-<%= b._id %>" name="status" class="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white py-2.5 pl-3 pr-8 text-sm capitalize text-neutral-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100">
                   <% statuses.forEach(s => { %><option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= s %></option><% }) %>
@@ -266,10 +267,10 @@
                 <% if (status === 'cancelled') { %>
                   <span class="text-neutral-400">—</span>
                 <% } else { %>
-                  <form method="post" action="/dashboard/bookings/<%= b._id %>/payment">
+                  <form method="post" action="/dashboard/bookings/<%= b._id %>/payment" data-ajax data-swap="bookingRows">
                     <input type="hidden" name="returnTo" value="/dashboard/bookings">
                     <label class="sr-only" for="pay-<%= b._id %>">Payment for <%= b.customerName %></label>
-                    <select id="pay-<%= b._id %>" name="paymentStatus" onchange="this.form.submit()" class="rounded-lg border py-1.5 pl-2.5 pr-8 text-sm font-semibold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 <%= b.paymentStatus === 'paid' ? 'border-green-600/30 bg-green-50 text-green-700' : 'border-neutral-300 bg-white text-neutral-800' %>">
+                    <select id="pay-<%= b._id %>" name="paymentStatus" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" class="rounded-lg border py-1.5 pl-2.5 pr-8 text-sm font-semibold outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 <%= b.paymentStatus === 'paid' ? 'border-green-600/30 bg-green-50 text-green-700' : 'border-neutral-300 bg-white text-neutral-800' %>">
                       <option value="paid" <%= b.paymentStatus === 'paid' ? 'selected' : '' %>>Paid</option>
                       <option value="unpaid" <%= b.paymentStatus === 'paid' ? '' : 'selected' %>>Unpaid</option>
                     </select>
@@ -280,7 +281,7 @@
                 <% if (slotOver(b) || !statuses.includes(status)) { %>
                   <span class="text-neutral-400" title="This slot has ended, so its status is final.">—</span>
                 <% } else { %>
-                  <form method="post" action="/dashboard/bookings/<%= b._id %>/status" class="flex items-center gap-2">
+                  <form method="post" action="/dashboard/bookings/<%= b._id %>/status" data-ajax data-swap="bookingRows" class="flex items-center gap-2">
                     <label class="sr-only" for="status-<%= b._id %>">Status for <%= b.customerName %></label>
                     <select id="status-<%= b._id %>" name="status" class="rounded-lg border border-neutral-300 bg-white py-1.5 pl-2.5 pr-8 text-sm capitalize text-neutral-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100">
                       <% statuses.forEach(s => { %>
@@ -297,6 +298,8 @@
           <% }) %>
         </tbody>
       </table>
+    </div>
+
     </div>
 
     <p id="noMatch" class="hidden px-5 py-12 text-center text-sm text-neutral-500">No bookings match these filters.</p>
@@ -488,12 +491,13 @@
     /* ---------- Filters (the page already holds every booking, so this is instant) ---------- */
     const filters = $('filters');
     if (filters) {
-      const rows = [...document.querySelectorAll('[data-row]')];
+      const getRows = () => [...document.querySelectorAll('[data-row]')];
       const f = { q: $('fSearch'), status: $('fStatus'), pay: $('fPay'), when: $('fWhen'), date: $('fDate') };
       const dateWrap = $('fDateWrap'), clear = $('fClear'), countText = $('fCount'), none = $('noMatch'), pill = $('countPill');
-      const total = rows.length / 2;                    // every booking is in the phone list and in the table
 
       function apply() {
+        const rows = getRows();
+        const total = rows.length / 2;                  // every booking is in the phone list and in the table
         const q = f.q.value.trim().toLowerCase();
         dateWrap.classList.toggle('hidden', f.when.value !== 'date');
 
@@ -523,6 +527,7 @@
       ['input', 'change'].forEach((type) => filters.addEventListener(type, apply));
       clear.addEventListener('click', () => { filters.reset(); apply(); });
       apply();
+      document.addEventListener('st:swapped', apply);   // bookings were refreshed in place
     }
   })();
 </script>

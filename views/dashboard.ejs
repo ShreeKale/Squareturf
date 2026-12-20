@@ -72,7 +72,7 @@
     const paid = b.paymentStatus === 'paid';
 
     const buttons = (slotOver(b) && b.status === 'cancelled' ? [] : (rowActions[b.status] || [])).map(([status, label, tone]) =>
-      `<form method="post" action="/dashboard/bookings/${b._id}/status">` +
+      `<form method="post" action="/dashboard/bookings/${b._id}/status" data-ajax data-swap="overviewStrip,recentBookings,attentionToday,analytics">` +
         `<input type="hidden" name="status" value="${status}">` +
         `<input type="hidden" name="returnTo" value="/dashboard">` +
         `<button type="submit" class="${buttonBase} ${buttonTones[tone]}"` +
@@ -83,10 +83,10 @@
     /* Payment has two options only: Paid and Unpaid */
     if (b.status !== 'cancelled') {
       buttons.push(
-        `<form method="post" action="/dashboard/bookings/${b._id}/payment" class="m-0">` +
+        `<form method="post" action="/dashboard/bookings/${b._id}/payment" class="m-0" data-ajax data-swap="overviewStrip,recentBookings,attentionToday,analytics">` +
           `<input type="hidden" name="returnTo" value="/dashboard">` +
           `<label class="sr-only" for="pay-${b._id}">Payment</label>` +
-          `<select id="pay-${b._id}" name="paymentStatus" onchange="this.form.submit()" ` +
+          `<select id="pay-${b._id}" name="paymentStatus" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" ` +
             `class="rounded-md border py-1.5 pl-2 pr-7 text-xs font-semibold outline-none focus:border-blue-600 md:py-1 ${paid ? 'border-green-600/30 bg-green-50 text-green-700' : 'border-neutral-300 bg-white text-neutral-800'}">` +
             `<option value="paid"${paid ? ' selected' : ''}>Paid</option>` +
             `<option value="unpaid"${paid ? '' : ' selected'}>Unpaid</option>` +
@@ -128,11 +128,11 @@
     <p class="text-sm text-neutral-500">Welcome back</p>
     <h1 class="mt-0.5 truncate text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl"><%= tenant.name %></h1>
   </div>
-  <div class="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
-    <div class="inline-flex items-stretch overflow-hidden rounded-lg bg-white ring-1 ring-inset ring-neutral-300">
+  <div class="flex flex-nowrap items-center gap-2 sm:shrink-0 sm:justify-end">
+    <div class="inline-flex min-w-0 items-stretch overflow-hidden rounded-lg bg-white ring-1 ring-inset ring-neutral-300">
       <a href="<%= siteUrl %>" target="_blank" rel="noreferrer"
-         class="inline-flex items-center gap-2 px-3.5 py-2.5 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50">
-        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>View website
+         class="inline-flex items-center gap-2 whitespace-nowrap px-3 py-2.5 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50 sm:px-3.5">
+        <svg viewBox="0 0 24 24" class="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>View website
       </a>
       <button type="button" data-copy-link="<%= siteUrl %>" aria-label="Copy website link" title="Copy website link"
               class="inline-flex items-center border-l border-neutral-300 px-3 text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-900">
@@ -140,15 +140,15 @@
       </button>
     </div>
     <a href="/dashboard/bookings"
-       class="inline-flex items-center justify-center gap-2 rounded-lg bg-neutral-900 px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-      <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add booking
+       class="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-neutral-900 px-3.5 py-2.5 text-sm font-semibold text-white sm:flex-none transition-colors hover:bg-neutral-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+      <svg viewBox="0 0 24 24" class="hidden h-4 w-4 sm:block" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add booking
     </a>
   </div>
 </div>
 
 
 <!-- Overview: one slim strip -->
-<section class="<%= card %> mb-5 grid grid-cols-3 divide-x divide-neutral-200 sm:mb-6" aria-label="Overview">
+<section id="overviewStrip" class="<%= card %> mb-5 grid grid-cols-3 divide-x divide-neutral-200 sm:mb-6" aria-label="Overview">
   <div class="min-w-0 px-3 py-2.5 sm:px-4">
     <p class="text-[11px] font-medium uppercase tracking-wide text-neutral-500">Bookings</p>
     <p class="mt-0.5 truncate text-base font-extrabold leading-tight text-neutral-900 sm:text-lg"><%= total %></p>
@@ -176,8 +176,58 @@
   </div>
 </section>
 
+<!-- Needs attention + today on the ground -->
+<div id="attentionToday" class="mb-5 grid gap-4 sm:mb-6 sm:gap-6 lg:grid-cols-[320px_1fr]">
+
+  <section class="<%= card %> p-4 sm:p-5" aria-label="Needs attention">
+    <h2 class="<%= cardTitle %>">Needs attention</h2>
+    <ul class="mt-3 grid grid-cols-3 gap-2 lg:mt-4 lg:grid-cols-1 lg:gap-3">
+      <% [
+        ['Pending requests',  a.pendingRequests, 'bg-amber-50 ring-amber-600/20 text-amber-800'],
+        ['Upcoming',          a.upcoming,        'bg-neutral-50 ring-neutral-200 text-neutral-900'],
+        ['Playing today',     a.today.length,    'bg-neutral-50 ring-neutral-200 text-neutral-900']
+      ].forEach(([label, value, tone]) => { %>
+        <li class="flex flex-col-reverse items-center justify-center gap-0.5 rounded-xl px-2 py-3 text-center ring-1 ring-inset lg:flex-row lg:justify-between lg:px-4 lg:text-left <%= tone %>">
+          <span class="text-xs font-medium leading-tight lg:text-sm"><%= label %></span>
+          <span class="text-2xl font-extrabold leading-none"><%= value %></span>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+
+  <section class="<%= card %>" aria-label="Today on the ground">
+    <div class="border-b border-neutral-200 px-4 py-3.5 sm:px-5 sm:py-4">
+      <h2 class="<%= cardTitle %>">Today on the ground</h2>
+      <p class="mt-0.5 text-sm text-neutral-500">Who is playing today, in time order.</p>
+    </div>
+
+    <% if (!a.today.length) { %>
+      <p class="px-5 py-10 text-center text-sm text-neutral-500">No bookings for today.</p>
+    <% } else { %>
+      <ul class="divide-y divide-neutral-200">
+        <% a.today.forEach(session => { %>
+          <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
+            <div class="min-w-0">
+              <p class="font-semibold text-neutral-900"><%= session.customerName %>
+                <span class="font-normal text-neutral-500">&middot; <%= session.customerPhone %></span>
+              </p>
+              <p class="mt-0.5 text-sm text-neutral-600">
+                <%= fmtTime(session.startTime) %> – <%= fmtTime(session.endTime) %>
+                &middot; <%= plural(session.hours, 'hour') %>
+                &middot; <%= inr(session.amount) %> <%= session.paid ? 'paid' : 'unpaid' %>
+                <% if (session.status === 'pending') { %>&middot; <span class="font-medium text-amber-700">awaiting confirmation</span><% } %>
+              </p>
+            </div>
+            <span class="rounded-full px-3 py-1 text-xs font-semibold <%= todayStateStyles[session.state] %>"><%= todayStateLabels[session.state] %></span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+</div>
+
 <!-- Recent bookings: right below the overview -->
-<section class="<%= card %> mb-6 sm:mb-8" aria-label="Recent bookings">
+<section id="recentBookings" class="<%= card %> mb-6 sm:mb-8" aria-label="Recent bookings">
   <div class="flex items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3.5 sm:px-6 sm:py-4">
     <div class="min-w-0">
       <h2 class="text-lg font-bold text-neutral-900">Recent bookings</h2>
@@ -268,58 +318,8 @@
   <% } %>
 </section>
 
-<!-- Needs attention + today on the ground -->
-<div class="mb-8 grid gap-4 sm:mb-10 sm:gap-6 lg:grid-cols-[320px_1fr]">
-
-  <section class="<%= card %> p-4 sm:p-5" aria-label="Needs attention">
-    <h2 class="<%= cardTitle %>">Needs attention</h2>
-    <ul class="mt-3 grid grid-cols-3 gap-2 lg:mt-4 lg:grid-cols-1 lg:gap-3">
-      <% [
-        ['Pending requests',  a.pendingRequests, 'bg-amber-50 ring-amber-600/20 text-amber-800'],
-        ['Upcoming',          a.upcoming,        'bg-neutral-50 ring-neutral-200 text-neutral-900'],
-        ['Playing today',     a.today.length,    'bg-neutral-50 ring-neutral-200 text-neutral-900']
-      ].forEach(([label, value, tone]) => { %>
-        <li class="flex flex-col-reverse items-center justify-center gap-0.5 rounded-xl px-2 py-3 text-center ring-1 ring-inset lg:flex-row lg:justify-between lg:px-4 lg:text-left <%= tone %>">
-          <span class="text-xs font-medium leading-tight lg:text-sm"><%= label %></span>
-          <span class="text-2xl font-extrabold leading-none"><%= value %></span>
-        </li>
-      <% }) %>
-    </ul>
-  </section>
-
-  <section class="<%= card %>" aria-label="Today on the ground">
-    <div class="border-b border-neutral-200 px-4 py-3.5 sm:px-5 sm:py-4">
-      <h2 class="<%= cardTitle %>">Today on the ground</h2>
-      <p class="mt-0.5 text-sm text-neutral-500">Who is playing today, in time order.</p>
-    </div>
-
-    <% if (!a.today.length) { %>
-      <p class="px-5 py-10 text-center text-sm text-neutral-500">No bookings for today.</p>
-    <% } else { %>
-      <ul class="divide-y divide-neutral-200">
-        <% a.today.forEach(session => { %>
-          <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
-            <div class="min-w-0">
-              <p class="font-semibold text-neutral-900"><%= session.customerName %>
-                <span class="font-normal text-neutral-500">&middot; <%= session.customerPhone %></span>
-              </p>
-              <p class="mt-0.5 text-sm text-neutral-600">
-                <%= fmtTime(session.startTime) %> – <%= fmtTime(session.endTime) %>
-                &middot; <%= plural(session.hours, 'hour') %>
-                &middot; <%= inr(session.amount) %> <%= session.paid ? 'paid' : 'unpaid' %>
-                <% if (session.status === 'pending') { %>&middot; <span class="font-medium text-amber-700">awaiting confirmation</span><% } %>
-              </p>
-            </div>
-            <span class="rounded-full px-3 py-1 text-xs font-semibold <%= todayStateStyles[session.state] %>"><%= todayStateLabels[session.state] %></span>
-          </li>
-        <% }) %>
-      </ul>
-    <% } %>
-  </section>
-</div>
-
 <!-- Analytics -->
-<section aria-label="Analytics" class="mb-8 sm:mb-10">
+<section id="analytics" aria-label="Analytics" class="mb-8 sm:mb-10">
   <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <h2 class="text-xl font-bold text-neutral-900">Analytics</h2>
@@ -327,7 +327,7 @@
     </div>
     <nav class="grid grid-cols-4 rounded-lg bg-white p-1 ring-1 ring-neutral-200 sm:inline-flex" aria-label="Period">
       <% a.ranges.forEach(key => { %>
-        <a href="/dashboard?range=<%= key %>"
+        <a href="/dashboard?range=<%= key %>" data-ajax-link data-swap="analytics"
            class="whitespace-nowrap rounded-md px-2 py-1.5 text-center text-sm font-semibold transition-colors sm:px-3 <%= a.range === key ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-100' %>"
            <%= a.range === key ? 'aria-current=page' : '' %>><%= rangeLabels[key] %></a>
       <% }) %>

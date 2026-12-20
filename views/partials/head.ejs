@@ -144,3 +144,93 @@
         })();
       </script>
     <% } %>
+
+    <!-- Actions marked data-ajax (status, payment, analytics period) update the page in place, with no reload -->
+    <script>
+      (function () {
+        if (window.__stAjax) return;
+        window.__stAjax = true;
+
+        var timer, box;
+        function toast(text) {
+          if (!box) {
+            box = document.createElement('div');
+            box.setAttribute('role', 'status');
+            box.setAttribute('aria-live', 'polite');
+            box.className = 'pointer-events-none fixed left-1/2 z-[65] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white shadow-lg transition-opacity duration-200 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6';
+            box.style.opacity = '0';
+            document.body.appendChild(box);
+          }
+          box.textContent = text;
+          box.style.opacity = '1';
+          clearTimeout(timer);
+          timer = setTimeout(function () { box.style.opacity = '0'; }, 2600);
+        }
+
+        function parse(html) { return new DOMParser().parseFromString(html, 'text/html'); }
+
+        /* Put the fresh copy of each listed section in place of the old one */
+        function swap(doc, ids) {
+          var done = true;
+          ids.forEach(function (id) {
+            var now = document.getElementById(id), next = doc.getElementById(id);
+            if (now && next) now.replaceWith(document.importNode(next, true)); else done = false;
+          });
+          if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+          document.dispatchEvent(new CustomEvent('st:swapped'));
+          return done;
+        }
+
+        function get(url) {
+          return fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Requested-With': 'fetch' } })
+            .then(function (r) { return r.text().then(function (t) { return { res: r, html: t }; }); });
+        }
+
+        document.addEventListener('submit', function (event) {
+          var form = event.target;
+          if (!form.matches || !form.matches('form[data-ajax]')) return;
+          event.preventDefault();
+          if (form.dataset.busy) return;
+          form.dataset.busy = '1';
+          form.style.opacity = '0.6';
+          form.style.pointerEvents = 'none';
+          var ids = (form.dataset.swap || '').split(',').filter(Boolean);
+          var here = location.pathname + location.search;
+          var message = '';
+
+          fetch(form.action, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams(new FormData(form))
+          }).then(function (r) {
+            if (!r.ok) throw new Error('failed');
+            var landed = new URL(r.url).pathname + new URL(r.url).search;
+            return r.text().then(function (html) {
+              var doc = parse(html), note = doc.getElementById('flashText');
+              message = note ? note.textContent.trim() : '';
+              return landed === here ? doc : get(here).then(function (x) { return parse(x.html); });
+            });
+          }).then(function (doc) {
+            if (!swap(doc, ids)) { location.reload(); return; }
+            toast(message || 'Saved');
+          }).catch(function () {
+            form.dataset.busy = '';
+            form.style.opacity = '';
+            form.style.pointerEvents = '';
+            toast('That did not save. Please try again.');
+          });
+        });
+
+        document.addEventListener('click', function (event) {
+          var link = event.target.closest && event.target.closest('a[data-ajax-link]');
+          if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          var ids = (link.dataset.swap || '').split(',').filter(Boolean);
+          link.style.opacity = '0.6';
+          get(link.href).then(function (x) {
+            if (!swap(parse(x.html), ids)) { location.href = link.href; return; }
+            history.replaceState(null, '', link.href);
+          }).catch(function () { location.href = link.href; });
+        });
+      })();
+    </script>
