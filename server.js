@@ -195,8 +195,11 @@ app.use('/onboarding', onboardingRouter);
    HELPERS
 ========================================================= */
 
+/* Buttons that update the page in place (head.ejs) send X-Requested-With: fetch and get a short JSON answer */
+const wantsJson = (res) => res.req.get('X-Requested-With') === 'fetch';
+
 const renderError = (res, status, title, message) =>
-  res.status(status).render('error', { title, message });
+  wantsJson(res) ? res.status(status).json({ ok: false, message }) : res.status(status).render('error', { title, message });
 
 const getPublicTenant = (slug) =>
   slug
@@ -1050,9 +1053,16 @@ app.get(
       closingTime: tenant.closingTime
     });
 
-    const recentBookings = [...bookings]
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      .slice(0, 8);
+    /* The "Needs attention" boxes filter the list below them: pending requests, or confirmed bookings still to be played */
+    const listView = ['pending', 'upcoming'].includes(req.query.view) ? req.query.view : '';
+    const bySlot = (a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`);
+    const pendingList = bookings.filter((b) => b.status === 'pending').sort(bySlot);
+    const upcomingList = bookings.filter((b) => b.status === 'confirmed').sort(bySlot);
+
+    const recentBookings =
+      listView === 'pending' ? pendingList.slice(0, 50)
+      : listView === 'upcoming' ? upcomingList.slice(0, 50)
+      : [...bookings].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 8);
 
     res.render('dashboard', {
       title: 'Owner Dashboard',
@@ -1060,6 +1070,8 @@ app.get(
       total: bookings.length,
       analytics,
       recentBookings,
+      listView,
+      viewCounts: { pending: pendingList.length, upcoming: upcomingList.length },
       nowInfo: istNow()
     });
   })
@@ -1354,6 +1366,10 @@ app.post(
       }
     }
 
+    if (wantsJson(res)) {
+      const words = { confirmed: 'Booking confirmed.', cancelled: 'Booking cancelled.', pending: 'Booking moved back to pending.', completed: 'Booking marked completed.' };
+      return res.json({ ok: true, message: words[status] || 'Booking updated.' });
+    }
     res.redirect(getReturnPath(req.body.returnTo));
   })
 );
@@ -1375,6 +1391,7 @@ app.post(
       return renderError(res, 404, 'Booking not found', 'The booking could not be found.');
     }
 
+    if (wantsJson(res)) return res.json({ ok: true, message: paid ? 'Marked as paid.' : 'Marked as unpaid.' });
     res.redirect(getReturnPath(req.body.returnTo));
   })
 );

@@ -151,6 +151,49 @@
         if (window.__stAjax) return;
         window.__stAjax = true;
 
+        /* ---- Loader: a thin bar at the top at once, and a spinner over the section if it takes more than a moment ---- */
+        var st = document.createElement('style');
+        st.textContent = '@keyframes stspin{to{transform:rotate(360deg)}}@keyframes stfade{from{opacity:.35}to{opacity:1}}';
+        document.head.appendChild(st);
+
+        var bar, barTimer, running = 0;
+        function barStart() {
+          running += 1;
+          if (!bar) {
+            bar = document.createElement('div');
+            bar.setAttribute('aria-hidden', 'true');
+            bar.style.cssText = 'position:fixed;left:0;top:0;height:3px;width:0;z-index:80;background:#2563eb;opacity:0;pointer-events:none;transition:width .4s ease,opacity .25s ease';
+            document.body.appendChild(bar);
+          }
+          clearTimeout(barTimer);
+          bar.style.transition = 'none'; bar.style.width = '0'; bar.style.opacity = '1';
+          void bar.offsetWidth;
+          bar.style.transition = 'width 8s cubic-bezier(.1,.7,.2,1), opacity .25s ease';
+          bar.style.width = '85%';
+        }
+        function barDone() {
+          running = Math.max(0, running - 1);
+          if (!bar || running) return;
+          bar.style.transition = 'width .2s ease, opacity .3s ease .15s';
+          bar.style.width = '100%'; bar.style.opacity = '0';
+        }
+
+        function overlayOn(id) {
+          var target = document.getElementById(id);
+          if (!target) return function () {};
+          var timer = setTimeout(function () {
+            if (getComputedStyle(target).position === 'static') target.style.position = 'relative';
+            var cover = document.createElement('div');
+            cover.setAttribute('data-st-loader', '');
+            cover.setAttribute('role', 'status');
+            cover.setAttribute('aria-label', 'Loading');
+            cover.style.cssText = 'position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.65);border-radius:inherit;';
+            cover.innerHTML = '<span style="width:30px;height:30px;border:3px solid #d4d4d4;border-top-color:#171717;border-radius:50%;animation:stspin .7s linear infinite"></span>';
+            target.appendChild(cover);
+          }, 220);
+          return function () { clearTimeout(timer); var el = document.getElementById(id); if (el) el.querySelectorAll('[data-st-loader]').forEach(function (n) { n.remove(); }); };
+        }
+
         var timer, box;
         function toast(text) {
           if (!box) {
@@ -174,7 +217,11 @@
           var done = true;
           ids.forEach(function (id) {
             var now = document.getElementById(id), next = doc.getElementById(id);
-            if (now && next) now.replaceWith(document.importNode(next, true)); else done = false;
+            if (now && next) {
+              var fresh = document.importNode(next, true);
+              fresh.style.animation = 'stfade .22s ease-out';
+              now.replaceWith(fresh);
+            } else done = false;
           });
           if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
           document.dispatchEvent(new CustomEvent('st:swapped'));
@@ -197,12 +244,25 @@
           var ids = (form.dataset.swap || '').split(',').filter(Boolean);
           var here = location.pathname + location.search;
           var message = '';
+          var overlayOff = overlayOn(form.dataset.loader || ids[0]);
+          barStart();
+          var finish = function () { overlayOff(); barDone(); };
 
           fetch(form.action, {
             method: 'POST', credentials: 'same-origin',
             headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams(new FormData(form))
           }).then(function (r) {
+            var json = (r.headers.get('content-type') || '').indexOf('json') > -1;
+            if (json) {
+              /* The server answers with a short message, then we load the fresh page once */
+              return r.json().then(function (d) {
+                if (!r.ok || !d.ok) { var err = new Error(d.message || 'failed'); err.server = true; throw err; }
+                message = d.message || '';
+                return get(here).then(function (x) { return parse(x.html); });
+              });
+            }
+            /* Older server: it redirects, and the page we land on is the fresh one */
             if (!r.ok) throw new Error('failed');
             var landed = new URL(r.url).pathname + new URL(r.url).search;
             return r.text().then(function (html) {
@@ -211,26 +271,45 @@
               return landed === here ? doc : get(here).then(function (x) { return parse(x.html); });
             });
           }).then(function (doc) {
+            finish();
             if (!swap(doc, ids)) { location.reload(); return; }
             toast(message || 'Saved');
-          }).catch(function () {
+          }).catch(function (err) {
+            finish();
             form.dataset.busy = '';
             form.style.opacity = '';
             form.style.pointerEvents = '';
-            toast('That did not save. Please try again.');
+            toast(err && err.server ? err.message : 'That did not save. Please try again.');
           });
         });
+
+        /* Ordinary links and forms: show the bar until the next page arrives */
+        document.addEventListener('click', function (event) {
+          var a = event.target.closest && event.target.closest('a[href]');
+          if (!a || a.hasAttribute('data-ajax-link') || a.target === '_blank' || a.hasAttribute('download') || event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          var url; try { url = new URL(a.href); } catch (_) { return; }
+          if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
+          barStart();
+        });
+        document.addEventListener('submit', function (event) {
+          var f = event.target;
+          if (f.matches && f.matches('form[data-ajax]')) return;
+          setTimeout(function () { if (!event.defaultPrevented) barStart(); }, 0);
+        });
+        window.addEventListener('pageshow', function () { running = 1; barDone(); });
 
         document.addEventListener('click', function (event) {
           var link = event.target.closest && event.target.closest('a[data-ajax-link]');
           if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();
           var ids = (link.dataset.swap || '').split(',').filter(Boolean);
-          link.style.opacity = '0.6';
+          var overlayOff = overlayOn(link.dataset.loader || ids[0]);
+          barStart();
           get(link.href).then(function (x) {
+            overlayOff(); barDone();
             if (!swap(parse(x.html), ids)) { location.href = link.href; return; }
             history.replaceState(null, '', link.href);
-          }).catch(function () { location.href = link.href; });
+          }).catch(function () { overlayOff(); barDone(); location.href = link.href; });
         });
       })();
     </script>
