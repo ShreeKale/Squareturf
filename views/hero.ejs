@@ -55,8 +55,18 @@
       <div id="picked" class="mt-3 hidden grid-cols-3 gap-2 sm:grid-cols-4"></div>
     </div>
 
-    <button type="submit" class="mt-5 inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white hover:bg-neutral-700">Save hero images</button>
-    <p class="mt-3 text-xs text-neutral-500">Your gallery photos (Website settings) are separate and are not changed here.</p>
+    <p class="mt-5 text-xs text-neutral-500">Your gallery photos (Website settings) are separate and are not changed here. Pick or remove an image and a Save changes bar appears.</p>
+
+    <!-- Appears only when something has been changed -->
+    <div id="saveBar" class="pointer-events-none fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 hidden px-3 lg:bottom-4 lg:left-20 xl:left-64" role="region" aria-label="Unsaved changes">
+      <div class="pointer-events-auto mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-xl bg-neutral-900 px-4 py-3 text-white shadow-lg ring-1 ring-black/10">
+        <p class="min-w-0 text-sm font-medium"><span id="changeText">1 change</span> not saved yet</p>
+        <div class="flex items-center gap-2">
+          <button id="discardBtn" type="button" class="rounded-lg px-3.5 py-2 text-sm font-semibold text-neutral-200 hover:bg-white/10">Discard</button>
+          <button id="saveBtn" type="submit" class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-neutral-900 hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-60">Save changes</button>
+        </div>
+      </div>
+    </div>
   </form>
 </div>
 
@@ -84,13 +94,31 @@
       });
     });
 
+    /* The Save bar shows only while something is changed */
+    const bar = document.getElementById('saveBar');
+    const text = document.getElementById('changeText');
+    function refresh() {
+      const adding = input.files.length, removed = removing();
+      const parts = [];
+      if (adding) parts.push(adding === 1 ? '1 image to add' : adding + ' images to add');
+      if (removed) parts.push(removed === 1 ? '1 to remove' : removed + ' to remove');
+      bar.classList.toggle('hidden', parts.length === 0);
+      text.textContent = parts.join(', ');
+    }
+    form.addEventListener('change', refresh);
+    document.getElementById('discardBtn').addEventListener('click', () => {
+      form.reset();
+      picked.replaceChildren(); picked.classList.add('hidden'); picked.classList.remove('grid');
+      refresh();
+    });
+
     form.addEventListener('submit', (event) => {
       if (input.files.length + HAVE - removing() > MAX) {
         event.preventDefault();
         alert(`The slideshow holds up to ${MAX} images. Remove some first, or choose fewer.`);
         return;
       }
-      const button = form.querySelector('button[type="submit"]');
+      const button = document.getElementById('saveBtn');
       setTimeout(() => { button.disabled = true; button.textContent = 'Saving…'; }, 0);
     });
   })();

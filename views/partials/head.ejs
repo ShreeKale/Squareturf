@@ -117,7 +117,33 @@
 
   <main class="<%= (typeof fullWidth !== 'undefined' && fullWidth) ? (showOwnerNav ? 'lg:ml-20 xl:ml-64' : '') : (showOwnerNav ? 'max-w-6xl mx-auto lg:mx-0 lg:ml-20 xl:ml-64 px-5 py-8' : 'max-w-6xl mx-auto px-5 py-8') %> min-h-[75vh]">
     <% if (typeof flash !== 'undefined' && flash) { %>
-      <div class="<%= (typeof fullWidth !== 'undefined' && fullWidth) ? 'max-w-6xl mx-auto px-5 pt-5' : 'mb-5' %>">
-        <div role="status" class="rounded-lg bg-white border border-neutral-300 p-3 text-neutral-800"><%= flash %></div>
+      <!-- Result of the last action: a popup in the middle of the screen -->
+      <div id="flashPopup" class="fixed inset-0 z-[70]" role="alertdialog" aria-modal="true" aria-labelledby="flashTitle" aria-describedby="flashText">
+        <div data-flash-close class="absolute inset-0 bg-neutral-950/60"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+          <div id="flashPanel" tabindex="-1" class="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl outline-none">
+            <button type="button" data-flash-close aria-label="Close" class="absolute right-3 top-3 rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
+              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <span class="flex h-11 w-11 items-center justify-center rounded-full bg-green-50 text-green-600">
+              <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            </span>
+            <h2 id="flashTitle" class="mt-4 text-lg font-bold text-neutral-900">Done</h2>
+            <p id="flashText" class="mt-1 break-words text-sm text-neutral-600"><%= flash %></p>
+            <button type="button" data-flash-close class="mt-6 w-full rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white hover:bg-neutral-700">Okay, done</button>
+          </div>
+        </div>
       </div>
+      <script>
+        (function () {
+          var box = document.getElementById('flashPopup');
+          if (!box) return;
+          function close() { box.remove(); document.body.classList.remove('overflow-hidden'); document.removeEventListener('keydown', onKey); }
+          function onKey(e) { if (e.key === 'Escape') close(); }
+          box.querySelectorAll('[data-flash-close]').forEach(function (n) { n.addEventListener('click', close); });
+          document.addEventListener('keydown', onKey);
+          document.body.classList.add('overflow-hidden');
+          document.getElementById('flashPanel').focus();
+        })();
+      </script>
     <% } %>
