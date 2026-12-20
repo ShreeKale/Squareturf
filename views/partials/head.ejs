@@ -119,12 +119,9 @@
     <% if (typeof flash !== 'undefined' && flash) { %>
       <!-- Result of the last action: a popup in the middle of the screen -->
       <div id="flashPopup" class="fixed inset-0 z-[70]" role="alertdialog" aria-modal="true" aria-labelledby="flashTitle" aria-describedby="flashText">
-        <div data-flash-close class="absolute inset-0 bg-neutral-950/60"></div>
+        <div class="absolute inset-0 bg-neutral-950/60"></div>
         <div class="absolute inset-0 flex items-center justify-center p-4">
           <div id="flashPanel" tabindex="-1" class="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl outline-none">
-            <button type="button" data-flash-close aria-label="Close" class="absolute right-3 top-3 rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
-              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-            </button>
             <span class="flex h-11 w-11 items-center justify-center rounded-full bg-green-50 text-green-600">
               <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
             </span>

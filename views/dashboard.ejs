@@ -123,19 +123,25 @@
 %>
 
 <!-- Header -->
-<div class="mb-5 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
-  <div class="min-w-0">
+<div class="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+  <div class="min-w-0 sm:flex-1">
     <p class="text-sm text-neutral-500">Welcome back</p>
     <h1 class="mt-0.5 truncate text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl"><%= tenant.name %></h1>
   </div>
-  <div class="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
-    <a href="<%= siteUrl %>" target="_blank" rel="noreferrer"
-       class="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-neutral-800 ring-1 ring-inset ring-neutral-300 transition-colors hover:bg-neutral-50">
-      <i data-lucide="external-link" class="h-4 w-4"></i>View website
-    </a>
+  <div class="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
+    <div class="inline-flex items-stretch overflow-hidden rounded-lg bg-white ring-1 ring-inset ring-neutral-300">
+      <a href="<%= siteUrl %>" target="_blank" rel="noreferrer"
+         class="inline-flex items-center gap-2 px-3.5 py-2.5 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50">
+        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>View website
+      </a>
+      <button type="button" data-copy-link="<%= siteUrl %>" aria-label="Copy website link" title="Copy website link"
+              class="inline-flex items-center border-l border-neutral-300 px-3 text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-900">
+        <svg data-copy-icon viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg data-copied-icon viewBox="0 0 24 24" class="hidden h-4 w-4 text-green-600" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </button>
+    </div>
     <a href="/dashboard/bookings"
-       class="inline-flex items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-      <i data-lucide="plus" class="h-4 w-4"></i>Add booking
+       class="inline-flex items-center justify-center gap-2 rounded-lg bg-neutral-900 px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+      <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add booking
     </a>
   </div>
 </div>
@@ -197,27 +203,21 @@
            const s = statusStyles[b.status] || fallbackStatus;
            const paid = b.paymentStatus === 'paid';
            const initial = String(b.customerName || '?').trim().charAt(0).toUpperCase(); %>
-        <li class="px-4 py-4">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex min-w-0 items-center gap-3">
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-sm font-semibold text-neutral-600" aria-hidden="true"><%= initial %></span>
-              <span class="min-w-0">
-                <span class="block truncate font-semibold text-neutral-900"><%= b.customerName %></span>
-                <span class="block truncate text-sm text-neutral-500"><%= b.customerPhone %></span>
-              </span>
-            </div>
+        <li class="px-4 py-3">
+          <div class="flex items-center justify-between gap-3">
+            <p class="min-w-0 truncate"><span class="font-semibold text-neutral-900"><%= b.customerName %></span> <span class="text-sm text-neutral-500">&middot; <%= b.customerPhone %></span></p>
             <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset <%= s.badge %>">
               <span class="h-1.5 w-1.5 rounded-full <%= s.dot %>"></span><%= b.status %>
             </span>
           </div>
 
-          <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-neutral-600">
+          <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-600">
             <span><%= fmtDate(b.date) %> &middot; <%= fmtTime(b.startTime) %> – <%= fmtTime(b.endTime) %></span>
             <span class="font-semibold text-neutral-900"><%= inr(b.amount) %></span>
             <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset <%= paid ? 'bg-green-50 text-green-700 ring-green-600/20' : 'bg-neutral-100 text-neutral-600 ring-neutral-500/20' %>"><%= paid ? 'Paid' : 'Unpaid' %></span>
           </div>
 
-          <div class="mt-3 flex flex-wrap gap-2"><%- actionsHtml(b) %></div>
+          <div class="mt-2 flex flex-wrap gap-2"><%- actionsHtml(b) %></div>
         </li>
       <% }) %>
     </ul>
@@ -227,7 +227,7 @@
       <table class="w-full min-w-[760px] text-left text-sm">
         <thead class="bg-neutral-50 text-xs font-semibold text-neutral-500">
           <tr>
-            <th scope="col" class="px-6 py-3">Customer</th>
+            <th scope="col" class="px-6 py-2.5">Customer</th>
             <th scope="col" class="px-4 py-3">When</th>
             <th scope="col" class="px-4 py-3">Amount</th>
             <th scope="col" class="px-4 py-3">Payment</th>
@@ -241,29 +241,23 @@
                const paid = b.paymentStatus === 'paid';
                const initial = String(b.customerName || '?').trim().charAt(0).toUpperCase(); %>
             <tr class="hover:bg-neutral-50">
-              <td class="px-6 py-3.5">
-                <div class="flex items-center gap-3">
-                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-sm font-semibold text-neutral-600" aria-hidden="true"><%= initial %></span>
-                  <span>
-                    <span class="block font-medium text-neutral-900"><%= b.customerName %></span>
-                    <span class="block text-neutral-500"><%= b.customerPhone %></span>
-                  </span>
-                </div>
+              <td class="px-6 py-2.5">
+                <span class="block font-medium text-neutral-900"><%= b.customerName %></span>
+                <span class="block text-neutral-500"><%= b.customerPhone %></span>
               </td>
-              <td class="whitespace-nowrap px-4 py-3.5 text-neutral-600">
-                <span class="block"><%= fmtDate(b.date) %></span>
-                <span class="block text-neutral-500"><%= fmtTime(b.startTime) %> – <%= fmtTime(b.endTime) %></span>
+              <td class="whitespace-nowrap px-4 py-2.5 text-neutral-600">
+                <%= fmtDate(b.date) %> <span class="text-neutral-400">&middot;</span> <span class="text-neutral-500"><%= fmtTime(b.startTime) %> – <%= fmtTime(b.endTime) %></span>
               </td>
-              <td class="whitespace-nowrap px-4 py-3.5 font-medium text-neutral-900"><%= inr(b.amount) %></td>
-              <td class="px-4 py-3.5">
+              <td class="whitespace-nowrap px-4 py-2.5 font-medium text-neutral-900"><%= inr(b.amount) %></td>
+              <td class="px-4 py-2.5">
                 <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset <%= paid ? 'bg-green-50 text-green-700 ring-green-600/20' : 'bg-neutral-100 text-neutral-600 ring-neutral-500/20' %>"><%= paid ? 'Paid' : 'Unpaid' %></span>
               </td>
-              <td class="px-4 py-3.5">
+              <td class="px-4 py-2.5">
                 <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset <%= s.badge %>">
                   <span class="h-1.5 w-1.5 rounded-full <%= s.dot %>"></span><%= b.status %>
                 </span>
               </td>
-              <td class="px-4 py-3.5 pr-6">
+              <td class="px-4 py-2.5 pr-6">
                 <div class="flex flex-wrap items-center gap-1.5"><%- actionsHtml(b) %></div>
               </td>
             </tr>
@@ -557,6 +551,29 @@
 </div>
 
 <script>
+  /* Copy the website link (the small button next to View website) */
+  document.querySelectorAll('[data-copy-link]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const url = btn.dataset.copyLink;
+      let ok = false;
+      try { await navigator.clipboard.writeText(url); ok = true; }
+      catch (_) {
+        const t = document.createElement('textarea'); t.value = url; t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.append(t); t.select();
+        try { ok = document.execCommand('copy'); } catch (__) { ok = false; }
+        t.remove();
+      }
+      if (!ok) { window.prompt('Copy this link', url); return; }
+      btn.querySelector('[data-copy-icon]').classList.add('hidden');
+      btn.querySelector('[data-copied-icon]').classList.remove('hidden');
+      btn.setAttribute('aria-label', 'Link copied');
+      setTimeout(() => {
+        btn.querySelector('[data-copy-icon]').classList.remove('hidden');
+        btn.querySelector('[data-copied-icon]').classList.add('hidden');
+        btn.setAttribute('aria-label', 'Copy website link');
+      }, 1800);
+    });
+  });
   (() => {
     const btn = document.getElementById('copyLink');
     if (!btn || !navigator.clipboard) return;

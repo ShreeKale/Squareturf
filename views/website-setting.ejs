@@ -34,9 +34,15 @@
         <h1 class="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">Website settings</h1>
         <p class="mt-1 text-neutral-600">Change anything you entered while signing up. Your website updates as soon as you save.</p>
       </div>
-      <a href="<%= siteUrlFor(tenant.slug) %>" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-neutral-700 ring-1 ring-inset ring-neutral-300 hover:bg-neutral-50">
-        View my website <i data-lucide="external-link" class="h-4 w-4"></i>
-      </a>
+      <div class="inline-flex items-stretch overflow-hidden rounded-lg bg-white ring-1 ring-inset ring-neutral-300">
+        <a href="<%= siteUrlFor(tenant.slug) %>" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">
+          View my website <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+        </a>
+        <button type="button" data-copy-link="<%= siteUrlFor(tenant.slug) %>" aria-label="Copy website link" title="Copy website link"
+                class="inline-flex items-center border-l border-neutral-300 px-3 text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-neutral-900">
+          <svg data-copy-icon viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg data-copied-icon viewBox="0 0 24 24" class="hidden h-4 w-4 text-green-600" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </button>
+      </div>
     </div>
 
     <nav class="mt-4 flex flex-wrap gap-2" aria-label="Sections">
@@ -240,12 +246,9 @@
 
 <!-- Shown after saving: what was changed -->
 <div id="savedModal" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true" aria-labelledby="savedTitle">
-  <div data-saved-close class="absolute inset-0 bg-neutral-950/60"></div>
+  <div class="absolute inset-0 bg-neutral-950/60"></div>
   <div class="absolute inset-0 flex items-center justify-center p-4">
     <div id="savedPanel" tabindex="-1" class="relative flex max-h-[85vh] w-full max-w-md flex-col rounded-2xl bg-white p-6 shadow-xl outline-none">
-      <button type="button" data-saved-close aria-label="Close" class="absolute right-3 top-3 rounded-lg p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
-        <i data-lucide="x" class="h-5 w-5"></i>
-      </button>
       <span class="flex h-11 w-11 items-center justify-center rounded-full bg-green-50 text-green-600">
         <i data-lucide="check" class="h-6 w-6"></i>
       </span>
@@ -396,6 +399,28 @@
 
     const closeSaved = () => { modal.classList.add('hidden'); document.body.classList.remove('overflow-hidden'); };
     modal.querySelectorAll('[data-saved-close]').forEach((n) => n.addEventListener('click', closeSaved));
+    document.querySelectorAll('[data-copy-link]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const url = btn.dataset.copyLink;
+        let ok = false;
+        try { await navigator.clipboard.writeText(url); ok = true; }
+        catch (_) {
+          const t = document.createElement('textarea'); t.value = url; t.style.position = 'fixed'; t.style.opacity = '0';
+          document.body.append(t); t.select();
+          try { ok = document.execCommand('copy'); } catch (__) { ok = false; }
+          t.remove();
+        }
+        if (!ok) { window.prompt('Copy this link', url); return; }
+        btn.querySelector('[data-copy-icon]').classList.add('hidden');
+        btn.querySelector('[data-copied-icon]').classList.remove('hidden');
+        btn.setAttribute('aria-label', 'Link copied');
+        setTimeout(() => {
+          btn.querySelector('[data-copy-icon]').classList.remove('hidden');
+          btn.querySelector('[data-copied-icon]').classList.add('hidden');
+          btn.setAttribute('aria-label', 'Copy website link');
+        }, 1800);
+      });
+    });
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.classList.contains('hidden')) closeSaved(); });
 
     if (FLASH && !HAS_ERROR) {
