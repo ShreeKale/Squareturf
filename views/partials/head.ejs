@@ -46,6 +46,14 @@
   <% } %>
 
   <% if (showOwnerNav) { %>
+    <!-- Phones and tablets: logo and name at the top (computers have them in the left menu) -->
+    <header class="sticky top-0 z-40 flex h-14 items-center border-b border-neutral-200 bg-white/95 px-5 backdrop-blur lg:hidden">
+      <a href="/dashboard" aria-label="SquareTurf dashboard" class="flex items-center gap-2.5 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-900">
+        <img src="/img/WhatsApp_Image_2026-11-22_at_15.19.58-removebg-preview.png" alt="" width="36" height="36" class="h-9 w-9 shrink-0 object-contain">
+        <img src="/img/SQUIRE%20Futuristic%20White%20Wordmark.png" alt="SquareTurf" height="32" class="h-7 w-auto max-w-[60vw] object-contain object-left brightness-0">
+      </a>
+    </header>
+
     <!-- Owner menu on the dashboard pages: a left sidebar on computers, a bottom tab bar on phones -->
     <style>
       @media (min-width: 1024px) { body.has-owner-side footer { margin-left: 5rem; } }

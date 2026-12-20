@@ -46,7 +46,7 @@
   </div>
 
   <!-- Jump to a section. Stays at the top while you scroll and shows where you are. -->
-  <nav id="sectionNav" aria-label="Sections" class="sticky top-0 z-30 mb-5 overflow-x-auto bg-neutral-100/95 py-2 backdrop-blur">
+  <nav id="sectionNav" aria-label="Sections" class="sticky top-14 z-30 mb-5 overflow-x-auto lg:top-0 bg-neutral-100/95 py-2 backdrop-blur">
     <ul class="flex w-max gap-2">
       <% sections.forEach(([id, label]) => { %>
         <li><a href="#<%= id %>" data-spy="<%= id %>" class="inline-flex whitespace-nowrap rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-700 ring-1 ring-inset ring-neutral-300 transition-colors hover:bg-neutral-50"><%= label %></a></li>
