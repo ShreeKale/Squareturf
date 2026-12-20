@@ -18,9 +18,9 @@
 %>
 
 <div class="mx-auto max-w-4xl">
+  <%- include('partials/settings-tabs', { active: 'blocks' }) %>
   <div class="mb-6">
-    <a href="/dashboard" class="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900">&larr; Dashboard</a>
-    <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900">Blocked slots</h1>
+    <h1 class="text-3xl font-extrabold tracking-tight text-neutral-900">Blocked slots</h1>
     <p class="mt-1 text-neutral-600">Block a date range, or only some hours, when customers cannot book (maintenance, an event, a holiday). The reason is shown on your website.</p>
   </div>
 
