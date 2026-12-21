@@ -44,7 +44,7 @@
   const accent    = (locals.theme && locals.theme.colors) || null;
   const themeMode = (locals.theme && locals.theme.mode) || 'light'; // "dark" gives the whole page a dark look
   const themeKey  = (locals.theme && locals.theme.key) || 'blue';
-  const appOwnAccent = appMode && themeKey !== 'blue'; // 'blue' is the default, so it means the owner never picked a colour
+  const appOwnAccent = appMode;   // the App template uses the turf's own theme colours
   const isPreview = !!locals.preview;
   const themeColor = (accent && accent[600]) || '#2563eb';
   const canInstall = !isPreview && locals.pwaBase !== undefined;
@@ -219,7 +219,7 @@
   ].join('-');
 %>
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth" data-mode="<%= appMode ? 'dark' : themeMode %>" data-theme="<%= themeKey %>">
+<html lang="en" class="scroll-smooth" data-mode="<%= themeMode %>" data-theme="<%= themeKey %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -228,7 +228,7 @@
   <% if (canInstall) { %>
     <!-- Install as an app -->
     <link rel="manifest" href="<%= pwaBase %>/manifest.webmanifest">
-    <meta name="theme-color" content="<%= appMode ? '#0a0a0a' : themeColor %>">
+    <meta name="theme-color" content="<%= themeColor %>">
     <script>try{var m=localStorage.getItem("st-mode");if(m==="dark"||m==="light")document.documentElement.setAttribute("data-mode",m)}catch(e){}</script>
     <link rel="apple-touch-icon" href="<%= pwaBase %>/icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -485,8 +485,8 @@
   <style>
     /* ---- "App" template: tabs, bottom bar, profile icon ---- */
     :root { --app-nav-h: 4.9rem; }
-    body.app-mode { background: #fff; --app-soft: #f4f4f5; --app-line: #ececec; --app-card: #ffffff; }
-    html[data-mode="dark"] body.app-mode { background: #0a0a0a; --app-soft: #151515; --app-line: #262626; --app-card: #141414; }
+    body.app-mode { background: #fff; --app-bg: #fff; --app-soft: #f4f4f5; --app-line: #ececec; --app-card: #ffffff; }
+    html[data-mode="dark"] body.app-mode { background: #0a0a0a; --app-bg: #0a0a0a; --app-soft: #151515; --app-line: #262626; --app-card: #141414; }
     body.app-mode [data-app-tab] { display: none; }
     body.app-mode[data-tab="home"] [data-app-tab="home"],
     body.app-mode[data-tab="book"] [data-app-tab="book"],
@@ -607,14 +607,13 @@
     html[data-mode="dark"] body.app-mode #faq summary { color: #f5f5f5; }
 
     /* Dark: tinted accent instead of the pale light one */
-    html[data-mode="dark"] body.app-mode { --accent-soft: rgba(96, 130, 255, .2); }
+    html[data-mode="dark"] body.app-mode { --accent-soft: color-mix(in srgb, var(--accent) 24%, transparent); }
     html[data-mode="dark"] body.app-mode .app-tile-icon, html[data-mode="dark"] #appNav button[aria-current="page"] svg { color: #fff; }
     html[data-mode="dark"] body.app-mode[data-tab="home"] header { border-color: transparent !important; }
 
     /* Floating book button on Home */
     .app-fab { position: fixed; left: 50%; bottom: calc(var(--app-nav-h) + env(safe-area-inset-bottom, 0px) + .85rem); z-index: 29; display: none; align-items: center; gap: .5rem; border: 0; border-radius: 9999px; padding: .85rem 1.5rem; background: var(--accent); color: #fff; font-size: .95rem; font-weight: 700; box-shadow: 0 10px 24px -6px rgba(0,0,0,.4); transform: translateX(-50%); }
     .app-fab svg { height: 1.1rem; width: 1.1rem; }
-    body.app-mode[data-tab="home"] .app-fab { display: inline-flex; }
     body.app-mode .selection-bar:not([hidden]) ~ .app-fab { display: none; }
 
 
@@ -631,10 +630,10 @@
     body.app-mode .social:hover { background: var(--accent); color: var(--on-accent, #fff); }
     body.app-mode #nextBtn { border-radius: 9999px; }
 
-    /* Pricing card: dark, tinted by the turf's accent */
-    .app-price { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, #0a0a0a), color-mix(in srgb, var(--accent) 8%, #0a0a0a)); border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); color: #fff; }
-    .app-price .text-2xl { color: var(--accent-text, #fff); }
-    .app-price button { background: var(--accent); color: var(--on-accent, #fff); }
+    /* Pricing card: the turf's accent colour, white text */
+    .app-price { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #000)); border: 0; color: #fff; }
+    .app-price .text-2xl { color: #fff; }
+    .app-price button { background: #fff; color: #111; }
 
     /* Shared bits */
     .app-h2 { margin: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; }
@@ -695,6 +694,34 @@
     body.app-mode[data-tab="venue"] .app-fab { display: inline-flex; }
     body.app-mode #appNav button { transition: color .15s; }
     body.app-mode #appNav button:active svg { transform: scale(.92); }
+
+
+    /* ---- Facts: two boxes per row ---- */
+    body.app-mode .app-facts-sec dl { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; overflow: visible; padding: 0 1rem; }
+    body.app-mode .app-facts-sec dl > div { display: block; min-width: 0; padding: .7rem .9rem !important; background: var(--app-soft); border: 1px solid var(--app-line) !important; }
+    body.app-mode .app-facts-sec dt { display: block; font-size: .72rem; }
+    body.app-mode .app-facts-sec dd { margin: .1rem 0 0; font-size: .95rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ---- Shortcuts: round icons with a story ring ---- */
+    body.app-mode .app-tile-icon { position: relative; height: 4rem; width: 4rem; background: linear-gradient(45deg, var(--accent-text, var(--accent)), var(--accent), color-mix(in srgb, var(--accent) 55%, #a855f7)) !important; box-shadow: none !important; border-radius: 9999px !important; }
+    body.app-mode .app-tile-icon::before { content: ""; position: absolute; inset: 3px; border-radius: 9999px; background: var(--app-bg, #fff); }
+    body.app-mode .app-tile-icon::after { content: ""; position: absolute; inset: 6px; border-radius: 9999px; background: var(--accent-soft); }
+    body.app-mode .app-tile-icon svg { position: relative; z-index: 1; }
+    body.app-mode .app-tile:active .app-tile-icon { transform: scale(.94); }
+    body.app-mode .app-tile-icon { transition: transform .15s; }
+
+    /* ---- Every box has a 5px corner ---- */
+    body.app-mode [class*="rounded-"]:not(.rounded-full),
+    body.app-mode .app-card, body.app-mode .app-group, body.app-mode .app-price, body.app-mode .app-price button, body.app-mode .app-btn,
+    body.app-mode .app-row--danger, body.app-mode .app-row-ico, body.app-mode .app-fab, body.app-mode #nextBtn, body.app-mode .social,
+    body.app-mode #appNav, body.app-mode #appNav button, body.app-mode #appNav button svg,
+    body.app-mode #slotGrid button, body.app-mode #facilities > .grid > article, body.app-mode #gallery > .grid > button, body.app-mode #facilities dl,
+    body.app-mode #ratingSummary, body.app-mode #reviewList > li, body.app-mode #contact > div, body.app-mode #faq > div,
+    body.app-mode .app-count, body.app-mode .app-chips li { border-radius: 5px !important; }
+    body.app-mode .app-facts-sec { border-radius: 5px 5px 0 0 !important; }
+    body.app-mode .app-facts-sec dl > div { border-radius: 5px !important; }
+    body.app-mode #guestBtn, body.app-mode #userBtn, body.app-mode #userInitial { border-radius: 9999px !important; }   /* the profile icon stays round */
+    body.app-mode .social { border-radius: 5px !important; }
 
     /* A tablet shows the app as a phone-width column in the middle */
     @media (min-width: 640px) {
@@ -1025,7 +1052,7 @@
           <p class="text-xs opacity-80">Starts from</p>
           <p class="text-2xl font-extrabold leading-tight"><%= rupees(pricing.lowest || price) %><span class="ml-1 text-sm font-medium opacity-80">/ hour</span></p>
         </div>
-        <button type="button" data-pricing-open>View pricing</button>
+        <button type="button" data-app-go="book">Book a slot</button>
       </div>
       <div class="app-tiles">
         <button type="button" data-app-go="book" class="app-tile"><span class="app-tile-icon"><%- icon('calendar', 'h-5 w-5') %></span>Slots</button>
@@ -1043,14 +1070,6 @@
       </div>
     </section>
 
-    <% if (appMode && services.length) { %>
-    <section data-app-tab="home" class="px-4 pt-6" aria-label="Highlights">
-      <h2 class="app-h2">Highlights</h2>
-      <ul class="app-chips">
-        <% services.slice(0, 8).forEach(service => { %><li><%= service.name %></li><% }) %>
-      </ul>
-    </section>
-    <% } %>
     <% } %>
 
     <!-- Booking: time slots directly below the banner -->
@@ -1494,13 +1513,13 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>
       <span>Home</span>
     </button>
+    <button type="button" data-app-tab-btn="book">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+      <span>Booking</span>
+    </button>
     <button type="button" data-app-tab-btn="venue">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
       <span>Venue</span>
-    </button>
-    <button type="button" data-app-tab-btn="book">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
-      <span>Book</span>
     </button>
     <button type="button" data-app-tab-btn="profile">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
@@ -2239,7 +2258,7 @@
       /* ---------- Dark / light mode (the visitor's choice is remembered on this device) ---------- */
       const root = document.documentElement;
       const themeMeta = document.querySelector('meta[name="theme-color"]');
-      const siteColor = themeMeta ? (<%= appMode ? 'true' : 'false' %> ? '#ffffff' : themeMeta.content) : '';
+      const siteColor = themeMeta ? themeMeta.content : '';
       function applyMode(mode, save) {
         root.setAttribute('data-mode', mode);
         if (themeMeta) themeMeta.content = mode === 'dark' ? '#0a0a0a' : siteColor;
