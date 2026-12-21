@@ -472,7 +472,7 @@
   <% if (appMode) { %>
   <style>
     /* ---- "App" template: tabs, bottom bar, profile icon ---- */
-    :root { --app-nav-h: 3.75rem; }
+    :root { --app-nav-h: 4.9rem; }
     body.app-mode { background: #fff; --app-soft: #f4f4f5; --app-line: #ececec; }
     html[data-mode="dark"] body.app-mode { background: #0a0a0a; --app-soft: #1a1a1a; --app-line: #2a2a2a; }
     body.app-mode [data-app-tab] { display: none; }
@@ -506,14 +506,14 @@
     html[data-mode="dark"] .app-tile { background: #171717; box-shadow: 0 0 0 1px #2e2e2e; color: #d4d4d4; }
 
     /* Bottom bar */
-    #appNav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; height: calc(var(--app-nav-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid #ececec; }
-    #appNav button { position: relative; display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; font-size: 11px; font-weight: 600; color: #737373; }
-    #appNav button svg { width: 22px; height: 22px; box-sizing: content-box; padding: 4px 16px; border-radius: 9999px; transition: background-color .2s; }
+    #appNav { position: fixed; left: .75rem; right: .75rem; bottom: calc(.6rem + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; height: 3.75rem; padding: 0 .25rem; border-radius: 1.25rem; background: rgba(255,255,255,.96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid #e5e5e5; box-shadow: 0 8px 28px -8px rgba(0,0,0,.28); }
+    #appNav button { position: relative; border-radius: 1rem; display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; font-size: 11px; font-weight: 600; color: #737373; }
+    #appNav button svg { width: 22px; height: 22px; box-sizing: content-box; padding: 4px 16px; border-radius: .8rem; transition: background-color .2s; }
     #appNav button[aria-current="page"] { color: var(--accent); }
     #appNav button[aria-current="page"] svg { background: var(--accent-soft); }
     #appNav button { gap: 0; }
     #appNav button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
-    html[data-mode="dark"] #appNav { background: rgba(18,18,18,.94); border-top-color: #2a2a2a; }
+    html[data-mode="dark"] #appNav { background: rgba(24,24,24,.96); border-color: #2e2e2e; box-shadow: 0 8px 28px -8px rgba(0,0,0,.7); }
     html[data-mode="dark"] #appNav button { color: #a3a3a3; }
     html[data-mode="dark"] #appNav button[aria-current="page"] { color: var(--accent); }
     body.app-mode .selection-bar { bottom: calc(var(--app-nav-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 12px; z-index: 31; }
@@ -608,7 +608,8 @@
     /* A tablet shows the app as a phone-width column in the middle */
     @media (min-width: 640px) {
       body.app-mode { max-width: 32rem; margin: 0 auto; box-shadow: 0 0 0 1px #e5e5e5; min-height: 100vh; }
-      body.app-mode #appNav, body.app-mode .selection-bar { left: 50%; right: auto; width: 100%; max-width: 32rem; transform: translateX(-50%); }
+      body.app-mode .selection-bar { left: 50%; right: auto; width: 100%; max-width: 32rem; transform: translateX(-50%); }
+      body.app-mode #appNav { left: 50%; right: auto; width: calc(100% - 1.5rem); max-width: calc(32rem - 1.5rem); transform: translateX(-50%); }
     }
   </style>
   <% } %>
