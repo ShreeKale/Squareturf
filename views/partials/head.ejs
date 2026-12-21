@@ -127,7 +127,7 @@
   <main class="<%= (typeof fullWidth !== 'undefined' && fullWidth) ? (showOwnerNav ? 'lg:ml-20 xl:ml-64' : '') : (showOwnerNav ? 'max-w-6xl mx-auto lg:mx-0 lg:ml-20 xl:ml-64 px-5 py-8' : 'max-w-6xl mx-auto px-5 py-8') %> min-h-[75vh]">
     <% if (typeof flash !== 'undefined' && flash) { %>
       <!-- Result of the last action: a popup in the middle of the screen -->
-      <div id="flashPopup" class="fixed inset-0 z-[70]" role="alertdialog" aria-modal="true" aria-labelledby="flashTitle" aria-describedby="flashText">
+      <div id="flashPopup" data-flash-id="<%= Date.now() + '-' + Math.random().toString(36).slice(2) %>" class="fixed inset-0 z-[70]" role="alertdialog" aria-modal="true" aria-labelledby="flashTitle" aria-describedby="flashText">
         <div class="absolute inset-0 bg-neutral-950/60"></div>
         <div class="absolute inset-0 flex items-center justify-center p-4">
           <div id="flashPanel" tabindex="-1" class="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl outline-none">
@@ -144,6 +144,12 @@
         (function () {
           var box = document.getElementById('flashPopup');
           if (!box) return;
+          /* Each page the server builds gets its own id. If this page comes back from the Back button
+             (the browser keeps the old HTML), the popup was already shown, so it stays away. */
+          var seen = '';
+          try { seen = sessionStorage.getItem('stFlashSeen') || ''; } catch (_) {}
+          if (seen === box.dataset.flashId) { box.remove(); return; }
+          try { sessionStorage.setItem('stFlashSeen', box.dataset.flashId); } catch (_) {}
           function close() { box.remove(); document.body.classList.remove('overflow-hidden'); document.removeEventListener('keydown', onKey); }
           function onKey(e) { if (e.key === 'Escape') close(); }
           box.querySelectorAll('[data-flash-close]').forEach(function (n) { n.addEventListener('click', close); });

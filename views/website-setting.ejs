@@ -505,6 +505,10 @@
     /* ---------- After saving: a popup in the middle of the screen ---------- */
     const modal = $('savedModal'), list = $('savedList');
     const FLASH = <%- JSON.stringify(flash || '') %>;
+    /* This page's own id: if the browser brings the same page back (Back button), the popup is not shown twice */
+    const FLASH_ID = <%- JSON.stringify(Date.now() + '-' + Math.random().toString(36).slice(2)) %>;
+    let flashSeen = false;
+    try { flashSeen = sessionStorage.getItem('stFlashSeen') === FLASH_ID; } catch (_) {}
     const HAS_ERROR = <%- JSON.stringify(!!error) %>;
     let changes = [];
     try { changes = JSON.parse(sessionStorage.getItem(STORE) || '[]'); sessionStorage.removeItem(STORE); } catch (_) { changes = []; }
@@ -535,7 +539,8 @@
     });
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.classList.contains('hidden')) closeSaved(); });
 
-    if (FLASH && !HAS_ERROR) {
+    if (FLASH && !HAS_ERROR && !flashSeen) {
+      try { sessionStorage.setItem('stFlashSeen', FLASH_ID); } catch (_) {}
       $('savedIntro').textContent = changes.length ? (changes.length === 1 ? 'This is what you changed:' : `These ${changes.length} things were changed:`) : FLASH;
       changes.forEach((item) => {
         const li = document.createElement('li');
