@@ -44,6 +44,7 @@
   const accent    = (locals.theme && locals.theme.colors) || null;
   const themeMode = (locals.theme && locals.theme.mode) || 'light'; // "dark" gives the whole page a dark look
   const themeKey  = (locals.theme && locals.theme.key) || 'blue';
+  const appOwnAccent = appMode && themeKey !== 'blue'; // 'blue' is the default, so it means the owner never picked a colour
   const isPreview = !!locals.preview;
   const themeColor = (accent && accent[600]) || '#2563eb';
   const canInstall = !isPreview && locals.pwaBase !== undefined;
@@ -72,6 +73,11 @@
     download: '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/>',
     rupee:    '<path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/>',
     chevronL: '<path d="m15 18-6-6 6-6"/>',
+    bell:     '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    heart:    '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    shield:   '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    help:     '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+    file:     '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8M10 9H8"/>',
     chevronR: '<path d="m9 18 6-6-6-6"/>'
   };
   const icon = (key, cls = 'h-5 w-5') =>
@@ -213,7 +219,7 @@
   ].join('-');
 %>
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth" data-mode="<%= themeMode %>" data-theme="<%= themeKey %>">
+<html lang="en" class="scroll-smooth" data-mode="<%= appMode ? 'dark' : themeMode %>" data-theme="<%= themeKey %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -222,7 +228,7 @@
   <% if (canInstall) { %>
     <!-- Install as an app -->
     <link rel="manifest" href="<%= pwaBase %>/manifest.webmanifest">
-    <meta name="theme-color" content="<%= themeColor %>">
+    <meta name="theme-color" content="<%= appMode ? '#0a0a0a' : themeColor %>">
     <script>try{var m=localStorage.getItem("st-mode");if(m==="dark"||m==="light")document.documentElement.setAttribute("data-mode",m)}catch(e){}</script>
     <link rel="apple-touch-icon" href="<%= pwaBase %>/icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -374,6 +380,12 @@
   <style>
     @keyframes spin { to { transform: rotate(360deg); } }
     :root { --accent: <%= accent ? accent[600] : '#2563eb' %>; --accent-soft: <%= accent ? accent[100] : '#dbeafe' %>; }
+    <% if (appMode) { %>
+    /* App template: dark with green accents. A turf that chose its own colour keeps it. */
+    :root { --accent-text: <%= appOwnAccent ? ((accent && (accent[400] || accent[500] || accent[600])) || '#60a5fa') : '#4ade80' %>; --on-accent: <%= appOwnAccent ? '#ffffff' : '#052e16' %>; <% if (!appOwnAccent) { %>--accent: #22c55e; --accent-soft: #dcfce7;<% } %> }
+    <% if (!appOwnAccent) { %>html[data-mode="dark"] { --accent-soft: rgba(34, 197, 94, .18); }<% } %>
+    html[data-mode="light"] { --accent-text: <%= appOwnAccent ? ((accent && (accent[700] || accent[600])) || '#1d4ed8') : '#15803d' %>; }
+    <% } %>
     .loader { width: 18px; height: 18px; border: 2px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
     @media (prefers-reduced-motion: reduce) { .loader { animation-duration: 2s; } }
 
@@ -473,17 +485,17 @@
   <style>
     /* ---- "App" template: tabs, bottom bar, profile icon ---- */
     :root { --app-nav-h: 4.9rem; }
-    body.app-mode { background: #fff; --app-soft: #f4f4f5; --app-line: #ececec; }
-    html[data-mode="dark"] body.app-mode { background: #0a0a0a; --app-soft: #1a1a1a; --app-line: #2a2a2a; }
+    body.app-mode { background: #fff; --app-soft: #f4f4f5; --app-line: #ececec; --app-card: #ffffff; }
+    html[data-mode="dark"] body.app-mode { background: #0a0a0a; --app-soft: #151515; --app-line: #262626; --app-card: #141414; }
     body.app-mode [data-app-tab] { display: none; }
     body.app-mode[data-tab="home"] [data-app-tab="home"],
     body.app-mode[data-tab="book"] [data-app-tab="book"],
     body.app-mode[data-tab="venue"] [data-app-tab="venue"],
-    body.app-mode[data-tab="reviews"] [data-app-tab="reviews"],
-    body.app-mode[data-tab="more"] [data-app-tab="more"] { display: block; }
+    body.app-mode[data-tab="profile"] [data-app-tab="profile"] { display: block; }
     body.app-mode [data-app-tab].pt-10 { padding-top: 1.25rem; }
     body.app-mode main { padding-bottom: calc(var(--app-nav-h) + 1.5rem + env(safe-area-inset-bottom, 0px)); }
     body.app-mode footer { margin-bottom: calc(var(--app-nav-h) + env(safe-area-inset-bottom, 0px)); }
+    body.app-mode main > .h-28 { display: none; }
 
     /* Top bar: logo and name on the left, profile icon on the right */
     body.app-mode .app-hide { display: none !important; }
@@ -604,6 +616,85 @@
     .app-fab svg { height: 1.1rem; width: 1.1rem; }
     body.app-mode[data-tab="home"] .app-fab { display: inline-flex; }
     body.app-mode .selection-bar:not([hidden]) ~ .app-fab { display: none; }
+
+
+    /* ---- 4-tab app: green on dark, accent fills carry dark text ---- */
+    body.app-mode .btn-dark, body.app-mode #nextBtn, body.app-mode .slot--selected, body.app-mode .day--active, body.app-mode .app-fab, body.app-mode .app-btn { background-color: var(--accent); color: var(--on-accent, #fff) !important; }
+    body.app-mode .btn-dark:disabled { background-color: var(--app-soft); color: #737373 !important; }
+    body.app-mode .day--active *, body.app-mode .slot--selected * { color: inherit; }
+    html[data-mode="dark"] body.app-mode .loader { border-color: #2a2a2a; border-top-color: var(--accent); }
+    body.app-mode #appNav button[aria-current="page"], body.app-mode .app-tile-icon, body.app-mode .app-row-ico { color: var(--accent-text, var(--accent)); }
+    html[data-mode="dark"] body.app-mode #appNav button[aria-current="page"], html[data-mode="dark"] body.app-mode .app-tile-icon, html[data-mode="dark"] body.app-mode .app-row-ico { color: var(--accent-text, var(--accent)); }
+    html[data-mode="dark"] #appNav button[aria-current="page"] svg { color: var(--accent-text, var(--accent)); }
+    html[data-mode="dark"] body.app-mode .app-tile-icon { color: var(--accent-text, var(--accent)); }
+    body.app-mode .social { background: var(--app-soft); color: var(--accent-text, var(--accent)); }
+    body.app-mode .social:hover { background: var(--accent); color: var(--on-accent, #fff); }
+    body.app-mode #nextBtn { border-radius: 9999px; }
+
+    /* Pricing card: dark, tinted by the turf's accent */
+    .app-price { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, #0a0a0a), color-mix(in srgb, var(--accent) 8%, #0a0a0a)); border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); color: #fff; }
+    .app-price .text-2xl { color: var(--accent-text, #fff); }
+    .app-price button { background: var(--accent); color: var(--on-accent, #fff); }
+
+    /* Shared bits */
+    .app-h2 { margin: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; }
+    .app-card { border-radius: 1.2rem; padding: 1rem; background: var(--app-soft); border: 1px solid var(--app-line); }
+    .app-avatar { display: flex; height: 3.25rem; width: 3.25rem; flex: none; align-items: center; justify-content: center; border-radius: 9999px; background: var(--accent); color: var(--on-accent, #fff); font-size: 1.25rem; font-weight: 800; }
+    .app-btn { display: inline-flex; min-height: 2.9rem; align-items: center; justify-content: center; border: 0; border-radius: 9999px; padding: .65rem 1rem; font-size: .9rem; font-weight: 700; }
+    .app-btn--ghost { background: transparent !important; color: inherit !important; box-shadow: inset 0 0 0 1px var(--app-line); }
+    .app-label { margin: 1.4rem 0 .5rem .25rem; font-size: .78rem; font-weight: 700; letter-spacing: .02em; color: #8f8f8f; }
+    .app-group { overflow: hidden; border-radius: 1.2rem; background: var(--app-soft); border: 1px solid var(--app-line); }
+    .app-row { display: flex; width: 100%; min-height: 3.6rem; align-items: center; gap: .85rem; border: 0; background: transparent; padding: .7rem 1rem; text-align: left; color: inherit; font-size: .95rem; font-weight: 700; transition: background-color .15s, transform .12s; }
+    .app-group > .app-row + .app-row, .app-group > .app-row + .app-notifs { border-top: 1px solid var(--app-line); }
+    .app-row:active { background: color-mix(in srgb, var(--accent) 10%, transparent); transform: scale(.99); }
+    .app-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .app-row-ico { display: flex; height: 2.3rem; width: 2.3rem; flex: none; align-items: center; justify-content: center; border-radius: .8rem; background: var(--accent-soft); }
+    .app-row-text { display: block; min-width: 0; flex: 1; line-height: 1.25; }
+    .app-row-text small { display: block; margin-top: .1rem; font-size: .76rem; font-weight: 500; color: #8f8f8f; }
+    .app-chev { flex: none; color: #8f8f8f; }
+    .app-row--danger { border-radius: 1.2rem; background: var(--app-soft); border: 1px solid var(--app-line); color: #f87171; }
+    .app-row--danger .app-row-ico { background: rgba(248, 113, 113, .15); color: #f87171 !important; }
+    .app-count { display: inline-flex; min-width: 1.4rem; height: 1.4rem; align-items: center; justify-content: center; border-radius: 9999px; background: var(--accent); color: var(--on-accent, #fff); font-size: .72rem; font-weight: 800; padding: 0 .4rem; }
+    .app-notifs { margin: 0; padding: .25rem 1rem .75rem; list-style: none; }
+    .app-notifs li { display: flex; gap: .7rem; padding: .65rem 0; border-top: 1px solid var(--app-line); font-size: .85rem; }
+    .app-notifs li:first-child { border-top: 0; }
+    .app-notifs b { display: block; font-size: .88rem; }
+    .app-notifs span.dot { margin-top: .4rem; height: .5rem; width: .5rem; flex: none; border-radius: 9999px; background: var(--accent); }
+    .app-notifs span.dot.is-off { background: #525252; }
+    .app-notifs small { display: block; color: #8f8f8f; }
+    #profSaveBtn[aria-pressed="true"] .app-row-ico { background: var(--accent); color: var(--on-accent, #fff); }
+    #profSaveBtn[aria-pressed="true"] .app-row-ico svg { fill: currentColor; }
+    .app-switch { position: relative; display: inline-block; width: 2.25rem; height: 1.25rem; flex: none; border-radius: 9999px; background: #525252; transition: background-color .2s; }
+    .app-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1rem; height: 1rem; border-radius: 9999px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.35); transition: transform .2s; }
+    #profSaveBtn[aria-pressed="true"] .app-switch { background: var(--accent); }
+    #profSaveBtn[aria-pressed="true"] .app-switch::after { transform: translateX(1rem); }
+    body.app-mode .bg-blue-600, body.app-mode header .bg-blue-600 { background-color: var(--accent); color: var(--on-accent, #fff); }
+    body.app-mode .border-blue-600, body.app-mode .ring-blue-600 { border-color: var(--accent); --tw-ring-color: var(--accent); }
+    body.app-mode .text-blue-600, body.app-mode .text-blue-700, body.app-mode a.hover\:text-blue-700:hover { color: var(--accent-text, var(--accent)); }
+    body.app-mode[data-tab="home"] #userBtn .bg-blue-600 { background-color: var(--accent); }
+    .app-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+    .app-chips li { border-radius: 9999px; padding: .45rem .9rem; font-size: .82rem; font-weight: 600; background: var(--app-soft); border: 1px solid var(--app-line); }
+
+    /* Profile tab: the old contact and FAQ blocks become cards in the same family */
+    body.app-mode [data-app-tab="profile"].mx-auto { padding-top: 1.5rem; }
+    body.app-mode #contact > div { border: 1px solid var(--app-line); background: var(--app-soft); }
+
+    /* Footer at the bottom of Home: logo, name, social icons, copyright */
+    body.app-mode .app-foot { margin-top: 2rem; border: 0; background: transparent; margin-bottom: calc(var(--app-nav-h) + 4.5rem + env(safe-area-inset-bottom, 0px)); }
+    html[data-mode="dark"] body.app-mode .app-foot { background: transparent; }
+    body.app-mode .app-foot > div { padding: 1.5rem 1rem .5rem; }
+    body.app-mode .app-foot > div > div:first-child { flex-direction: column; align-items: center; text-align: center; gap: 1.25rem; }
+    body.app-mode .app-foot-logo { display: flex; justify-content: center; margin-bottom: .6rem; }
+    body.app-mode .app-foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.25rem; }
+    body.app-mode .app-foot nav > :not([data-privacy-open]):not([data-refund-open]) { display: none !important; }
+    body.app-mode .app-foot nav a, body.app-mode .app-foot nav button { font-size: .8rem; color: #8f8f8f; }
+    body.app-mode .app-foot .flex.items-center.gap-3 { justify-content: center; }
+    body.app-mode .app-foot > div > p { border-color: var(--app-line); margin-top: 1.5rem; }
+
+    /* The book-now button also floats on Venue */
+    body.app-mode[data-tab="venue"] .app-fab { display: inline-flex; }
+    body.app-mode #appNav button { transition: color .15s; }
+    body.app-mode #appNav button:active svg { transform: scale(.92); }
 
     /* A tablet shows the app as a phone-width column in the middle */
     @media (min-width: 640px) {
@@ -951,6 +1042,15 @@
         <% } %>
       </div>
     </section>
+
+    <% if (appMode && services.length) { %>
+    <section data-app-tab="home" class="px-4 pt-6" aria-label="Highlights">
+      <h2 class="app-h2">Highlights</h2>
+      <ul class="app-chips">
+        <% services.slice(0, 8).forEach(service => { %><li><%= service.name %></li><% }) %>
+      </ul>
+    </section>
+    <% } %>
     <% } %>
 
     <!-- Booking: time slots directly below the banner -->
@@ -1027,6 +1127,15 @@
 
     <!-- Ground details and facilities -->
     <% if (hasGround) { %>
+    <section data-app-tab="venue" id="about" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
+      <div class="max-w-3xl">
+        <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">About the venue</h2>
+        <p class="mt-4 text-base leading-relaxed text-neutral-600 sm:text-lg">
+          <%= tenant.description || 'A great place to play, compete and enjoy your game.' %>
+        </p>
+      </div>
+    </section>
+
     <section data-app-tab="venue" id="facilities" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
       <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]"><%= services.length ? 'Ground & facilities' : 'Ground details' %></h2>
 
@@ -1119,7 +1228,7 @@
 
     <!-- Reviews (the owner can hide this section on /dashboard/reviews) -->
     <% if (tenant.showReviews !== false) { %>
-    <section data-app-tab="reviews" id="reviews" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
+    <section data-app-tab="venue" id="reviews" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Reviews</h2>
         <button id="writeReview" type="button" class="hidden rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700">Write a review</button>
@@ -1142,14 +1251,6 @@
     <% } %>
 
     <!-- About -->
-    <section data-app-tab="home" id="about" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
-      <div class="max-w-3xl">
-        <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">About the venue</h2>
-        <p class="mt-4 text-base leading-relaxed text-neutral-600 sm:text-lg">
-          <%= tenant.description || 'A great place to play, compete and enjoy your game.' %>
-        </p>
-      </div>
-    </section>
 
     <!-- Location -->
     <% if (mapUrl) { %>
@@ -1177,9 +1278,95 @@
       </section>
     <% } %>
 
+
+    <!-- Profile: account, activity, preferences (My bookings lives only here) -->
+    <% if (appMode) { %>
+    <section data-app-tab="profile" id="profile" class="px-4 pt-5" aria-label="Profile">
+      <h2 class="app-h2">Profile</h2>
+
+      <div id="profGuest" class="app-card mt-4 <%= currentCustomer ? 'hidden' : '' %>">
+        <div class="flex items-center gap-3">
+          <span class="app-avatar"><%- icon('user', 'h-6 w-6') %></span>
+          <div class="min-w-0">
+            <p class="font-bold">Welcome to <%= name %></p>
+            <p class="text-sm text-neutral-500">Log in to see your bookings and book faster.</p>
+          </div>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" data-auth-open="login" class="app-btn">Log in</button>
+          <button type="button" data-auth-open="register" class="app-btn app-btn--ghost">Create account</button>
+        </div>
+      </div>
+
+      <div id="profUser" class="<%= currentCustomer ? '' : 'hidden' %>">
+        <div class="app-card mt-4">
+          <div class="flex items-center gap-3">
+            <span id="profInitial" class="app-avatar"><%= currentCustomer ? initialOf(currentCustomer.name) : '' %></span>
+            <div class="min-w-0">
+              <p id="profName" class="truncate text-lg font-bold"><%= currentCustomer ? currentCustomer.name : '' %></p>
+              <p id="profPhone" class="truncate text-sm text-neutral-500"></p>
+              <p id="profEmail" class="truncate text-xs text-neutral-500"></p>
+            </div>
+          </div>
+        </div>
+
+        <p class="app-label">Your activity</p>
+        <div class="app-group">
+          <button type="button" class="app-row" data-proxy="historyOpen">
+            <span class="app-row-ico"><%- icon('calendar', 'h-5 w-5') %></span>
+            <span class="app-row-text">My bookings<small>Booking history and cancellations</small></span>
+            <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
+          </button>
+          <button type="button" class="app-row" id="profNotifBtn" aria-expanded="false" aria-controls="profNotifList">
+            <span class="app-row-ico"><%- icon('bell', 'h-5 w-5') %></span>
+            <span class="app-row-text">Notifications<small id="profNotifHint">Updates on your bookings</small></span>
+            <span id="profNotifCount" class="app-count hidden"></span>
+            <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
+          </button>
+          <ul id="profNotifList" class="app-notifs hidden"></ul>
+        </div>
+      </div>
+
+      <p class="app-label">Saved</p>
+      <div class="app-group">
+        <button type="button" class="app-row" id="profSaveBtn" aria-pressed="false">
+          <span class="app-row-ico"><%- icon('heart', 'h-5 w-5') %></span>
+          <span class="app-row-text"><%= name %><small id="profSaveHint">Tap to save this turf on this device</small></span>
+          <span class="app-switch" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <p class="app-label">Preferences</p>
+      <div class="app-group">
+        <button type="button" role="switch" aria-checked="true" data-mode-toggle class="app-row">
+          <span class="app-row-ico"><%- icon('moon', 'h-5 w-5') %></span>
+          <span class="app-row-text">Dark mode<small>Saved on this device</small></span>
+          <span class="mode-switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="app-row" data-pricing-open>
+          <span class="app-row-ico"><%- icon('rupee', 'h-5 w-5') %></span>
+          <span class="app-row-text">Slot pricing<small>Rates by day and time</small></span>
+          <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
+        </button>
+        <% if (canInstall) { %>
+        <button type="button" class="app-row hidden" data-install-open data-install-item>
+          <span class="app-row-ico"><%- icon('download', 'h-5 w-5') %></span>
+          <span class="app-row-text">Install app<small>Add this turf to your home screen</small></span>
+          <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
+        </button>
+        <% } %>
+        <button type="button" class="app-row <%= currentCustomer ? '' : 'hidden' %>" id="profAccountRow" data-proxy="accountOpen">
+          <span class="app-row-ico"><%- icon('user', 'h-5 w-5') %></span>
+          <span class="app-row-text">Manage account<small>Deactivate or delete your account</small></span>
+          <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
+        </button>
+      </div>
+    </section>
+    <% } %>
+
     <!-- Contact -->
     <% if (hasContact) { %>
-      <section data-app-tab="more" id="contact" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
+      <section data-app-tab="profile" id="contact" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
         <div class="flex flex-wrap items-center justify-between gap-5 border-y border-neutral-200 py-6 sm:gap-6 sm:py-8">
           <div>
             <h2 class="text-xl font-bold tracking-tight sm:text-2xl">Need help with a booking?</h2>
@@ -1202,7 +1389,7 @@
     <% } %>
 
     <!-- FAQ -->
-    <section data-app-tab="more" id="faq" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
+    <section data-app-tab="profile" id="faq" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
       <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Frequently asked questions</h2>
       <div class="mt-6 divide-y divide-neutral-200 border-y border-neutral-200">
         <% faqs.forEach(([question, answer]) => { %>
@@ -1217,14 +1404,44 @@
       </div>
     </section>
 
+
+    <% if (appMode) { %>
+    <section data-app-tab="profile" class="px-4 pt-6" aria-label="Policies">
+      <p class="app-label" style="margin-top:0">Policies</p>
+      <div class="app-group">
+        <a href="<%= privacyUrl %>" data-privacy-open class="app-row">
+          <span class="app-row-ico"><%- icon('shield', 'h-5 w-5') %></span>
+          <span class="app-row-text">Privacy policy<small>How your details are used</small></span>
+          <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
+        </a>
+        <button type="button" data-refund-open class="app-row">
+          <span class="app-row-ico"><%- icon('file', 'h-5 w-5') %></span>
+          <span class="app-row-text">Refund policy<small>Cancellations and refunds</small></span>
+          <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
+        </button>
+      </div>
+      <div id="profLogoutWrap" class="mt-4 <%= currentCustomer ? '' : 'hidden' %>">
+        <button type="button" class="app-row app-row--danger" data-proxy="logoutBtn">
+          <span class="app-row-ico"><%- icon('logout', 'h-5 w-5') %></span>
+          <span class="app-row-text">Log out</span>
+        </button>
+      </div>
+    </section>
+    <% } %>
+
     <div class="h-28"></div>
   </main>
 
   <!-- Footer: links, social icons, policy -->
-  <footer data-app-tab="more" class="border-t border-neutral-200 bg-white">
+  <footer data-app-tab="home" class="app-foot border-t border-neutral-200 bg-white">
     <div class="mx-auto max-w-6xl px-5 py-6 lg:px-8">
       <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div class="min-w-0">
+          <% if (appMode) { %>
+            <div class="app-foot-logo">
+              <% if (tenant.logoUrl) { %><img src="<%= tenant.logoUrl %>" alt="" class="h-14 w-14 rounded-2xl object-cover"><% } else { %><span class="flex h-14 w-14 items-center justify-center rounded-2xl text-xl font-bold" style="background:var(--accent);color:var(--on-accent,#fff)"><%= name.charAt(0).toUpperCase() %></span><% } %>
+            </div>
+          <% } %>
           <p class="truncate text-lg font-bold"><%= name %></p>
           <% if (tenant.address) { %><p class="mt-1 max-w-sm text-sm text-neutral-600"><%= tenant.address %></p><% } %>
           <% if (tenant.phone) { %><p class="mt-1 text-sm text-neutral-600"><a href="tel:<%= tenant.phone %>" class="hover:underline"><%= tenant.phone %></a></p><% } %>
@@ -1274,21 +1491,20 @@
   <!-- App template: tabs along the bottom -->
   <nav id="appNav" aria-label="Sections">
     <button type="button" data-app-tab-btn="home" aria-current="page">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home
-    </button>
-    <button type="button" data-app-tab-btn="book">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>Book
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>
+      <span>Home</span>
     </button>
     <button type="button" data-app-tab-btn="venue">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Venue
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      <span>Venue</span>
     </button>
-    <% if (appReviews) { %>
-    <button type="button" data-app-tab-btn="reviews">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Reviews
+    <button type="button" data-app-tab-btn="book">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+      <span>Book</span>
     </button>
-    <% } %>
-    <button type="button" data-app-tab-btn="more">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>More
+    <button type="button" data-app-tab-btn="profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span>Profile</span>
     </button>
   </nav>
   <% } %>
@@ -1805,6 +2021,18 @@
         historyOpen: $('historyOpen'),
         logoutBtn: $('logoutBtn'),
         accountOpen: $('accountOpen'),
+        profGuest: $('profGuest'),
+        profUser: $('profUser'),
+        profInitial: $('profInitial'),
+        profName: $('profName'),
+        profPhone: $('profPhone'),
+        profEmail: $('profEmail'),
+        profAccountRow: $('profAccountRow'),
+        profLogoutWrap: $('profLogoutWrap'),
+        profNotifBtn: $('profNotifBtn'),
+        profNotifList: $('profNotifList'),
+        profNotifHint: $('profNotifHint'),
+        profNotifCount: $('profNotifCount'),
         accountModal: $('accountModal'),
         accountPanel: $('accountPanel'),
         accountMessage: $('accountMessage'),
@@ -1911,7 +2139,21 @@
 
         el.guestMenu.classList.toggle('hidden', loggedIn);
         el.userMenu.classList.toggle('hidden', !loggedIn);
+        if (el.profGuest) {                       /* the Profile tab of the App template */
+          el.profGuest.classList.toggle('hidden', loggedIn);
+          el.profUser.classList.toggle('hidden', !loggedIn);
+          el.profAccountRow.classList.toggle('hidden', !loggedIn);
+          el.profLogoutWrap.classList.toggle('hidden', !loggedIn);
+        }
         if (!loggedIn) return;
+
+        if (el.profName) {
+          el.profInitial.textContent = initialOf(customer.name);
+          el.profName.textContent = customer.name;
+          el.profPhone.textContent = formatPhone(customer.phone);
+          el.profEmail.textContent = customer.email || '';
+          loadNotifs(false);
+        }
 
         el.userInitial.textContent = initialOf(customer.name);
         el.userFirstName.textContent = firstName(customer.name);
@@ -1927,6 +2169,56 @@
         customer = next;
         render();
         listeners.forEach((listener) => listener(customer));
+      }
+
+
+      /* ---------- Profile tab: booking updates (built from the customer's own bookings) ---------- */
+      const NOTIF_TEXT = {
+        pending: 'Request sent. Waiting for the turf to confirm',
+        confirmed: 'Booking confirmed',
+        completed: 'Completed. Thanks for playing',
+        cancelled: 'Booking cancelled',
+        expired: 'Request expired'
+      };
+      var notifBusy = false;   /* var: render() can run before this line */
+      var notifAt = 0;
+      async function loadNotifs(force) {
+        if (!el.profNotifList || !customer || notifBusy) return;
+        if (!force && Date.now() - notifAt < 20000) return;
+        notifBusy = true;
+        try {
+          const data = await api('/bookings');
+          notifAt = Date.now();
+          const rows = data.bookings.slice(0, 10);
+          const active = rows.filter((b) => b.status === 'pending' || b.status === 'confirmed').length;
+          el.profNotifCount.textContent = String(active);
+          el.profNotifCount.classList.toggle('hidden', !active);
+          el.profNotifHint.textContent = rows.length ? (active ? plural(active, 'active booking') : 'No active bookings') : 'Updates on your bookings';
+          if (!rows.length) {
+            el.profNotifList.replaceChildren(node('li', '', 'No updates yet. Your booking updates will show here.'));
+            return;
+          }
+          el.profNotifList.replaceChildren(...rows.map((b) => {
+            const li = node('li', '');
+            li.append(node('span', 'dot' + (b.status === 'pending' || b.status === 'confirmed' ? '' : ' is-off')));
+            const box = node('div', '');
+            box.append(
+              node('b', '', NOTIF_TEXT[b.status] || STATUS_LABELS[b.status] || b.status),
+              node('small', '', `${formatDate(b.date)} · ${formatTime(b.startTime)} – ${formatTime(b.endTime)}${b.bookingCode ? ' · ' + b.bookingCode : ''}`)
+            );
+            li.append(box);
+            return li;
+          }));
+        } catch (_) { /* the list just stays as it was */ } finally { notifBusy = false; }
+      }
+      if (el.profNotifBtn) {
+        el.profNotifBtn.addEventListener('click', () => {
+          const open = el.profNotifList.classList.contains('hidden');
+          el.profNotifList.classList.toggle('hidden', !open);
+          el.profNotifBtn.setAttribute('aria-expanded', String(open));
+          if (open) loadNotifs(true);
+        });
+        document.addEventListener('st:tab', (event) => { if (event.detail === 'profile') loadNotifs(false); });
       }
 
       /* ---------- User card ---------- */
@@ -1947,7 +2239,7 @@
       /* ---------- Dark / light mode (the visitor's choice is remembered on this device) ---------- */
       const root = document.documentElement;
       const themeMeta = document.querySelector('meta[name="theme-color"]');
-      const siteColor = themeMeta ? themeMeta.content : '';
+      const siteColor = themeMeta ? (<%= appMode ? 'true' : 'false' %> ? '#ffffff' : themeMeta.content) : '';
       function applyMode(mode, save) {
         root.setAttribute('data-mode', mode);
         if (themeMeta) themeMeta.content = mode === 'dark' ? '#0a0a0a' : siteColor;
@@ -3474,6 +3766,7 @@
         });
         try { sessionStorage.setItem(KEY, tab); } catch (e) {}
         if (!keepScroll) window.scrollTo(0, 0);
+        document.dispatchEvent(new CustomEvent('st:tab', { detail: tab }));
       }
 
       /* Back goes to Home first, and only then leaves the website */
@@ -3494,6 +3787,34 @@
         var b = e.target.closest && e.target.closest('[data-app-tab-btn]');
         if (b) show(b.getAttribute('data-app-tab-btn'));
       });
+      /* The round profile icon in the top bar opens the Profile tab; rows marked data-proxy press an existing control */
+      document.addEventListener('click', function (e) {
+        var top = e.target.closest && e.target.closest('#guestBtn, #userBtn');
+        if (top) { e.preventDefault(); e.stopPropagation(); show('profile'); return; }
+        var px = e.target.closest && e.target.closest('[data-proxy]');
+        if (px) { var target = document.getElementById(px.getAttribute('data-proxy')); if (target) target.click(); }
+      }, true);
+
+      /* Save this turf: kept on this device only */
+      (function () {
+        var btn = document.getElementById('profSaveBtn');
+        if (!btn) return;
+        var SKEY = <%- JSON.stringify('st-saved-' + (tenant.slug || '')).replace(/</g, '\\u003c') %>;
+        var hint = document.getElementById('profSaveHint');
+        function paint(on) {
+          btn.setAttribute('aria-pressed', String(on));
+          if (hint) hint.textContent = on ? 'Saved on this device' : 'Tap to save this turf on this device';
+        }
+        var saved = false;
+        try { saved = localStorage.getItem(SKEY) === '1'; } catch (e) {}
+        paint(saved);
+        btn.addEventListener('click', function () {
+          saved = !saved;
+          try { if (saved) localStorage.setItem(SKEY, '1'); else localStorage.removeItem(SKEY); } catch (e) {}
+          paint(saved);
+        });
+      })();
+
       document.addEventListener('click', function (e) {
         var go = e.target.closest && e.target.closest('[data-app-go]');
         if (go) { show(go.getAttribute('data-app-go')); return; }
