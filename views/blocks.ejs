@@ -17,7 +17,7 @@
   const reasons = ['Maintenance', 'Tournament or event', 'Private event', 'Holiday', 'Bad weather', 'Ground repair'];
 %>
 
-<div class="mx-auto max-w-4xl">
+<div class="mx-auto max-w-6xl">
   <%- include('partials/settings-tabs', { active: 'blocks' }) %>
   <div class="mb-6">
     <h1 class="text-3xl font-extrabold tracking-tight text-neutral-900">Blocked slots</h1>
@@ -112,6 +112,8 @@
       </ul>
     </details>
   <% } %>
+  </div>
+</div>  <!-- settings grid -->
 </div>
 
 <!-- Warning before a block is removed -->

@@ -193,8 +193,8 @@
            const tileCls = 'flex h-full w-full flex-col-reverse items-center justify-center gap-0.5 rounded-xl px-2 py-3 text-center ring-1 ring-inset lg:flex-row lg:justify-between lg:px-4 lg:text-left ' + tone + (active ? ' !ring-2 !ring-neutral-900' : ''); %>
         <li>
           <% if (target) { %>
-            <a href="<%= viewHref(active ? '' : target) %>" data-ajax-link data-swap="recentBookings,attentionToday" data-loader="recentBookings" data-scroll="recentBookings" data-toast="<%= active ? 'Showing recent bookings' : (target === 'pending' ? 'Showing pending requests' : 'Showing upcoming bookings') %>"
-               <%= active ? 'aria-current=true' : '' %> aria-label="<%= active ? 'Show recent bookings again' : 'Show ' + label.toLowerCase() %>"
+            <a href="<%= viewHref(target) %>" data-bookings-popup="<%= target %>" data-popup-title="<%= target === 'pending' ? 'Pending requests' : 'Upcoming bookings' %>" aria-haspopup="dialog"
+               <%= active ? 'aria-current=true' : '' %> aria-label="Open <%= label.toLowerCase() %>"
                class="<%= tileCls %> transition-shadow hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900">
               <span class="text-xs font-medium leading-tight lg:text-sm"><%= label %></span>
               <span class="text-2xl font-extrabold leading-none"><%= value %></span>
@@ -576,6 +576,126 @@
   </section>
 
 </div>
+
+<!-- Pending requests / Upcoming: opens as a popup (a sheet from the bottom on phones) -->
+<div id="bookingsPopup" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true" aria-labelledby="bpTitle">
+  <div data-bp-close class="absolute inset-0 bg-neutral-900/50"></div>
+  <div class="absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-[calc(100%-2rem)] sm:max-w-4xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+    <div class="flex items-start justify-between gap-3 border-b border-neutral-200 px-4 py-3.5 sm:px-6 sm:py-4">
+      <div class="min-w-0">
+        <h2 id="bpTitle" class="text-lg font-bold text-neutral-900"></h2>
+        <p id="bpSub" class="mt-0.5 text-sm text-neutral-500"></p>
+      </div>
+      <button type="button" data-bp-close aria-label="Close" class="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-900">
+        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="bookingsPopupBody" class="relative min-h-[8rem] flex-1 overflow-y-auto overscroll-contain"></div>
+    <div class="border-t border-neutral-200 px-4 py-3 sm:px-6">
+      <button type="button" data-bp-close class="w-full rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700 sm:w-auto">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* Pending requests / Upcoming popup */
+  (() => {
+    const box = document.getElementById('bookingsPopup');
+    if (!box) return;
+    const body = document.getElementById('bookingsPopupBody');
+    const titleEl = document.getElementById('bpTitle');
+    const subEl = document.getElementById('bpSub');
+    const SUB = {
+      pending: 'Waiting for you to confirm. Soonest first.',
+      upcoming: 'Confirmed bookings still to be played. Soonest first.'
+    };
+    let current = null;       // { url, title, kind }
+    let lastFocus = null;
+    let busy = false;
+    let pushed = false;
+
+    const isOpen = () => !box.classList.contains('hidden');
+
+    function status(text) {
+      body.innerHTML = '<p class="px-5 py-14 text-center text-sm text-neutral-500"></p>';
+      body.firstChild.textContent = text;
+    }
+
+    /* Take the list out of the fetched page and put it in the popup */
+    function fill(html) {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const sec = doc.getElementById('recentBookings');
+      if (!sec) throw new Error('missing');
+      const parts = Array.from(sec.children).slice(1);   // everything under the section heading
+      const keep = body.scrollTop;
+      body.replaceChildren();
+      parts.forEach((n) => body.appendChild(document.importNode(n, true)));
+      body.querySelectorAll('form[data-ajax]').forEach((f) => { f.dataset.loader = 'bookingsPopupBody'; });
+      const rows = body.querySelectorAll('ul > li').length || body.querySelectorAll('tbody tr').length;
+      subEl.textContent = rows
+        ? rows + (rows === 1 ? ' booking. ' : ' bookings. ') + (SUB[current.kind] || '')
+        : '';
+      if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+      document.dispatchEvent(new CustomEvent('st:enhance'));   // dropdown menus inside the popup
+      body.scrollTop = keep;
+    }
+
+    function load(first) {
+      if (busy) return Promise.resolve();
+      busy = true;
+      if (first) { status('Loading…'); subEl.textContent = ''; }
+      else body.style.opacity = '0.6';
+      return fetch(current.url, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Requested-With': 'fetch' } })
+        .then((r) => { if (!r.ok) throw new Error('failed'); return r.text(); })
+        .then(fill)
+        .catch(() => {
+          if (first) status('Could not load the list. Close this and try again.');
+          else if (window.stToast) window.stToast('Could not refresh the list.');
+        })
+        .finally(() => { busy = false; body.style.opacity = ''; });
+    }
+
+    function open(link) {
+      current = { url: link.getAttribute('href'), title: link.dataset.popupTitle || 'Bookings', kind: link.dataset.bookingsPopup };
+      titleEl.textContent = current.title;
+      lastFocus = document.activeElement;
+      box.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      try { history.pushState({ stPopup: 1 }, ''); pushed = true; } catch (_) { pushed = false; }
+      box.querySelector('button[data-bp-close]').focus();
+      load(true);
+    }
+
+    function hide() {
+      box.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+      body.replaceChildren();
+      current = null;
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+
+    function close() {
+      if (!isOpen()) return;
+      if (pushed && history.state && history.state.stPopup) { history.back(); return; }   // popstate closes it
+      hide();
+    }
+
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest && e.target.closest('a[data-bookings-popup]');
+      if (link && !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); open(link); return; }
+      if (isOpen() && e.target.closest && e.target.closest('[data-bp-close]')) close();
+    });
+    window.addEventListener('popstate', () => { pushed = false; if (isOpen()) hide(); });
+    /* Capture phase, so we see a dropdown menu or confirm box before it closes itself on Escape */
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !isOpen()) return;
+      if (document.querySelector('.z-\\[85\\], .z-\\[90\\]')) return;
+      close();
+    }, true);
+    /* After Confirm, Cancel or a payment change the page behind has refreshed: refresh this list too */
+    document.addEventListener('st:swapped', () => { if (isOpen() && current) load(false); });
+  })();
+</script>
 
 <script>
   /* Copy the website link (the small button next to View website) */

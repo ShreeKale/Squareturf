@@ -220,6 +220,7 @@
           timer = setTimeout(function () { box.style.opacity = '0'; }, 2600);
         }
 
+        window.stToast = toast;
         function parse(html) { return new DOMParser().parseFromString(html, 'text/html'); }
 
         /* Put the fresh copy of each listed section in place of the old one */
@@ -520,6 +521,7 @@
           setTimeout(function () { e.target.querySelectorAll && e.target.querySelectorAll('select[data-st-ready]').forEach(function (s) { if (s._stSync) s._stSync(); }); }, 0);
         });
         document.addEventListener('st:swapped', function () { closeMenu(false); enhance(); });
+        document.addEventListener('st:enhance', function () { enhance(); });
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { enhance(); }); else enhance();
       })();
     </script>

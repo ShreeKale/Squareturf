@@ -5,8 +5,8 @@
   const room = Math.max(0, max - heroImages.length);
 %>
 
-<div class="mx-auto max-w-4xl">
-  <%- include('partials/settings-tabs', { active: 'hero' }) %>
+<div class="mx-auto max-w-6xl">
+  <%- include('partials/settings-tabs', { active: 'appearance' }) %>
   <div class="mb-6">
     <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -68,6 +68,8 @@
       </div>
     </div>
   </form>
+  </div>
+</div>  <!-- settings grid -->
 </div>
 
 <script>

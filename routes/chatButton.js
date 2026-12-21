@@ -25,7 +25,7 @@ router.post(
     req.session.flash = tenant.showWhatsappButton
       ? 'The WhatsApp button is now showing on your website.'
       : 'The WhatsApp button is now hidden on your website.';
-    res.redirect('/dashboard/website#links');
+    res.redirect('/dashboard/website#/whatsapp');
   })
 );
 
