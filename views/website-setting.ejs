@@ -12,6 +12,45 @@
 %>
 
 <style>
+  /* Decided before the page paints (see the script below), so the list never flashes before an editor */
+  @media (max-width: 1023.98px) {
+    html[data-st-panel] #settingsList, html[data-st-panel] #settingsHead { display: none; }
+    html[data-st-panel] #settingsPane { display: block; }
+  }
+  html[data-st-panel] [data-panel] { display: none; }
+  html[data-st-panel="business"] [data-panel="business"], html[data-st-panel="location"] [data-panel="location"],
+  html[data-st-panel="pricing"] [data-panel="pricing"], html[data-st-panel="appearance"] [data-panel="appearance"],
+  html[data-st-panel="links"] [data-panel="links"], html[data-st-panel="whatsapp"] [data-panel="whatsapp"] { display: block; }
+</style>
+<script>
+  (function () {
+    var IDS = ['business', 'location', 'pricing', 'appearance', 'links', 'whatsapp'];
+    var m = location.hash.match(/^#\/(\w+)/), id = m && IDS.indexOf(m[1]) > -1 ? m[1] : '';
+    var back = '', savedAt = 0;
+    try { back = sessionStorage.getItem('stSettingsPanel') || ''; savedAt = +sessionStorage.getItem('stSettingsSavedAt') || 0; } catch (_) {}
+
+    /* An editor page from before a save is out of date. If Back brings us to one, step past it to the list. */
+    window.__stLeaveIfStale = function () {
+      /* Every history entry made while editing is stamped with the time it was made. An editor entry older than the last save is a step we want to skip. */
+      var hash = location.hash.match(/^#\/(\w+)/), now = 0, st = history.state;
+      try { now = +sessionStorage.getItem('stSettingsSavedAt') || 0; } catch (_) {}
+      if (!hash || IDS.indexOf(hash[1]) < 0 || !now || !st || !st.stSettings || !st.ts || st.ts >= now) return false;
+      var root = document.documentElement;
+      root.style.visibility = 'hidden';
+      setTimeout(function () { root.style.visibility = ''; }, 2500);
+      if (history.state && history.state.stSettings && history.length > 1) history.back();
+      else location.replace(location.pathname + location.search);
+      return true;
+    };
+    if (window.__stLeaveIfStale()) return;
+
+    if (!id && IDS.indexOf(back) > -1) id = back;                       /* just saved: reopen the editor that was open */
+    if (!id && <%- JSON.stringify(!!error) %>) id = 'business';         /* an error is shown inside the first editor */
+    if (id) document.documentElement.setAttribute('data-st-panel', id);
+  })();
+</script>
+
+<style>
   /* Phone layout guard: nothing on this page may be wider than the screen */
   #settingsPage { overflow-x: clip; }
   #settingsForm, #settingsForm section { min-width: 0; }
@@ -320,7 +359,9 @@
       const same = current() === id;
       if (same) return;
       const url = location.pathname + location.search + '#/' + id;
-      if (current()) history.replaceState({ stSettings: 1 }, '', url); else history.pushState({ stSettings: 1 }, '', url);
+      const skip = (history.state && history.state.skip) || 1;          /* entries between here and the list */
+      const ts = (history.state && history.state.ts) || Date.now();
+      if (current()) history.replaceState({ stSettings: 1, skip, ts }, '', url); else history.pushState({ stSettings: 1, skip: 1, ts: Date.now() }, '', url);
       render();
       if (!wide.matches) window.scrollTo(0, 0);
     }
@@ -329,7 +370,8 @@
       const row = e.target.closest && e.target.closest('[data-panel-link]');
       if (row && IDS.includes(row.dataset.panelLink) && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.button) { e.preventDefault(); go(row.dataset.panelLink); return; }
       if (e.target.closest && e.target.closest('[data-panel-back]')) {
-        if (history.state && history.state.stSettings) history.back();
+        const st = history.state;
+        if (st && st.stSettings) history.go(-(st.skip || 1));              /* straight to the list, past any pre-save pages */
         else { history.replaceState(null, '', location.pathname + location.search); render(); window.scrollTo(0, 0); }
       }
     });
@@ -338,16 +380,28 @@
     wide.addEventListener ? wide.addEventListener('change', render) : null;
 
     /* After saving, come back to the editor that was open (and show an error where it can be seen) */
-    let back = '';
-    try { back = sessionStorage.getItem(SAVED) || ''; sessionStorage.removeItem(SAVED); } catch (_) {}
+    let back = '', skip = 0;
+    try { back = sessionStorage.getItem(SAVED) || ''; skip = +sessionStorage.getItem('stSettingsSkip') || 0; sessionStorage.removeItem(SAVED); sessionStorage.removeItem('stSettingsSkip'); } catch (_) {}
     if (!current()) {
       const want = IDS.includes(back) ? back : (hasError ? 'business' : '');
-      if (want) history.replaceState({ stSettings: 1 }, '', location.pathname + location.search + '#/' + want);
+      if (want) history.replaceState({ stSettings: 1, skip, ts: Date.now() }, '', location.pathname + location.search + '#/' + want);
     }
     render();
+    document.documentElement.removeAttribute('data-st-panel');           /* the early rule has done its job */
+    /* Back/forward can bring an old (pre-save) editor page back from the browser's memory */
+    window.addEventListener('pageshow', (e) => { if (e.persisted && window.__stLeaveIfStale && window.__stLeaveIfStale()) return; });
 
     const form = document.getElementById('settingsForm');
-    form.addEventListener('submit', () => { try { sessionStorage.setItem(SAVED, current() || ''); } catch (_) {} });
+    form.addEventListener('submit', () => {
+      if (!form.checkValidity()) return;
+      try {
+        sessionStorage.setItem(SAVED, current() || '');
+        sessionStorage.setItem('stSettingsSavedAt', String(Date.now()));
+        /* The saved page is a new history entry on top of this one, so the list is one step further down */
+        const below = (history.state && history.state.skip) || (history.state && history.state.stSettings ? 1 : 0);
+        sessionStorage.setItem('stSettingsSkip', String(below ? below + 1 : 0));
+      } catch (_) {}
+    });
     /* A required field in an editor that is closed: open that editor so the message can be seen */
     form.addEventListener('invalid', (e) => {
       const panel = e.target.closest && e.target.closest('[data-panel]');
