@@ -193,7 +193,7 @@
            const tileCls = 'flex h-full w-full flex-col-reverse items-center justify-center gap-0.5 rounded-xl px-2 py-3 text-center ring-1 ring-inset lg:flex-row lg:justify-between lg:px-4 lg:text-left ' + tone + (active ? ' !ring-2 !ring-neutral-900' : ''); %>
         <li>
           <% if (target) { %>
-            <a href="<%= viewHref(active ? '' : target) %>" data-ajax-link data-swap="recentBookings,attentionToday" data-loader="recentBookings"
+            <a href="<%= viewHref(active ? '' : target) %>" data-ajax-link data-swap="recentBookings,attentionToday" data-loader="recentBookings" data-scroll="recentBookings" data-toast="<%= active ? 'Showing recent bookings' : (target === 'pending' ? 'Showing pending requests' : 'Showing upcoming bookings') %>"
                <%= active ? 'aria-current=true' : '' %> aria-label="<%= active ? 'Show recent bookings again' : 'Show ' + label.toLowerCase() %>"
                class="<%= tileCls %> transition-shadow hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900">
               <span class="text-xs font-medium leading-tight lg:text-sm"><%= label %></span>
@@ -242,14 +242,14 @@
 </div>
 
 <!-- Recent bookings: right below the overview -->
-<section id="recentBookings" class="<%= card %> mb-6 sm:mb-8" aria-label="Recent bookings">
+<section id="recentBookings" class="<%= card %> scroll-mt-16 mb-6 sm:mb-8 lg:scroll-mt-6" aria-label="Recent bookings">
   <div class="flex items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3.5 sm:px-6 sm:py-4">
     <div class="min-w-0">
       <h2 class="text-lg font-bold text-neutral-900"><%= view === 'pending' ? 'Pending requests' : view === 'upcoming' ? 'Upcoming bookings' : 'Recent bookings' %></h2>
       <p class="mt-0.5 hidden text-sm text-neutral-500 sm:block"><%= view === 'pending' ? 'Waiting for you to confirm. Soonest first.' : view === 'upcoming' ? 'Confirmed bookings still to be played. Soonest first.' : 'Newest first. Confirm, cancel or mark payments right here.' %></p>
     </div>
     <% if (view) { %>
-      <a href="<%= viewHref('') %>" data-ajax-link data-swap="recentBookings,attentionToday" data-loader="recentBookings" class="shrink-0 text-sm font-medium text-blue-600 hover:underline">Show recent</a>
+      <a href="<%= viewHref('') %>" data-ajax-link data-swap="recentBookings,attentionToday" data-loader="recentBookings" data-scroll="recentBookings" data-toast="Showing recent bookings" class="shrink-0 text-sm font-medium text-blue-600 hover:underline">Show recent</a>
     <% } else { %>
       <a href="/dashboard/bookings" class="shrink-0 text-sm font-medium text-blue-600 hover:underline">View all</a>
     <% } %>

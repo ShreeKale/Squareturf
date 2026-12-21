@@ -203,6 +203,7 @@
           return function () { clearTimeout(timer); var el = document.getElementById(id); if (el) el.querySelectorAll('[data-st-loader]').forEach(function (n) { n.remove(); }); };
         }
 
+        var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var timer, box;
         function toast(text) {
           if (!box) {
@@ -318,6 +319,12 @@
             overlayOff(); barDone();
             if (!swap(parse(x.html), ids)) { location.href = link.href; return; }
             history.replaceState(null, '', link.href);
+            /* Take the person to what changed, and say what they are looking at */
+            if (link.dataset.scroll) {
+              var spot = document.getElementById(link.dataset.scroll);
+              if (spot) spot.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+            }
+            if (link.dataset.toast) toast(link.dataset.toast);
           }).catch(function () { overlayOff(); barDone(); location.href = link.href; });
         });
       })();
