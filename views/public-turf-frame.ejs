@@ -1,0 +1,49 @@
+<%
+  /* App template on a computer: the website runs inside a phone-sized window in the middle of the screen,
+     so it looks exactly as it does on a phone. */
+  const dark = !!(theme && theme.mode === 'dark');
+  const accent = (theme && theme.colors && theme.colors[600]) || '#2563eb';
+  const soft = (theme && theme.colors && theme.colors[100]) || '#dbeafe';
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= tenant.name %> | SquareTurf</title>
+  <link rel="icon" href="<%= pwaBase %>/icon-180.png">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex; align-items: center; justify-content: center; gap: 72px; padding: 24px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: <%= dark ? '#0a0a0a' : '#eef0f3' %>;
+      color: <%= dark ? '#f5f5f5' : '#171717' %>;
+    }
+    .side { max-width: 20rem; }
+    .side .logo { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; background: <%= accent %>; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; }
+    .side h1 { margin: 20px 0 8px; font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
+    .side p { margin: 0; font-size: 16px; line-height: 1.55; color: <%= dark ? '#a3a3a3' : '#525252' %>; }
+    .side .hint { margin-top: 20px; display: inline-block; padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; background: <%= dark ? '#171717' : soft %>; color: <%= dark ? '#e5e5e5' : accent %>; }
+    .device {
+      width: 396px; height: min(844px, calc(100vh - 48px)); flex: none; padding: 9px; border-radius: 46px;
+      background: #111; box-shadow: 0 30px 70px rgba(0,0,0,.28), 0 0 0 2px #2a2a2a inset;
+    }
+    .device iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 38px; background: #fff; }
+    @media (max-width: 900px) { .side { display: none; } }
+    @media (max-width: 460px) { body { padding: 0; } .device { width: 100%; height: 100%; padding: 0; border-radius: 0; box-shadow: none; } .device iframe { border-radius: 0; } }
+  </style>
+</head>
+<body>
+  <aside class="side">
+    <% if (tenant.logoUrl) { %><img class="logo" src="<%= tenant.logoUrl %>" alt=""><% } else { %><div class="logo"><%= String(tenant.name || 'T').charAt(0).toUpperCase() %></div><% } %>
+    <h1><%= tenant.name %></h1>
+    <p>Pick a time, send your booking request and the turf confirms it.</p>
+    <span class="hint">Open this page on your phone for the full app feel</span>
+  </aside>
+  <div class="device">
+    <iframe src="<%= frameSrc %>" title="<%= tenant.name %>" allow="clipboard-write; geolocation"></iframe>
+  </div>
+</body>
+</html>

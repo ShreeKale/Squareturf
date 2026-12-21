@@ -19,6 +19,9 @@
   const sizeText   = Number(dims.length) > 0 && Number(dims.width) > 0 ? `${dims.length} × ${dims.width} ${sizeUnits[dims.unit] || 'ft'}` : '';
   const surfaceText = String(tenant.surface || '').trim();
   const hasContact = !!(tenant.phone || tenant.email);
+  /* "App" template: the same website laid out like a mobile app (tabs along the bottom, profile at the top) */
+  const appMode = tenant.template === 'app';
+  const appReviews = tenant.showReviews !== false;
   /* Price list grouped by days (Mon to Fri first, then the remaining days), times in order inside each group */
   const groupDayOrder = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
   const priceGroups = [];
@@ -465,9 +468,66 @@
     .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
   </style>
+
+  <% if (appMode) { %>
+  <style>
+    /* ---- "App" template: tabs, bottom bar, profile icon ---- */
+    :root { --app-nav-h: 3.5rem; }
+    body.app-mode { background: #f4f4f5; }
+    html[data-mode="dark"] body.app-mode { background: #0a0a0a; }
+    body.app-mode [data-app-tab] { display: none; }
+    body.app-mode[data-tab="home"] [data-app-tab="home"],
+    body.app-mode[data-tab="book"] [data-app-tab="book"],
+    body.app-mode[data-tab="venue"] [data-app-tab="venue"],
+    body.app-mode[data-tab="reviews"] [data-app-tab="reviews"],
+    body.app-mode[data-tab="more"] [data-app-tab="more"] { display: block; }
+    body.app-mode [data-app-tab].pt-10 { padding-top: 1.25rem; }
+    body.app-mode main { padding-bottom: calc(var(--app-nav-h) + 1.5rem + env(safe-area-inset-bottom, 0px)); }
+    body.app-mode footer { margin-bottom: calc(var(--app-nav-h) + env(safe-area-inset-bottom, 0px)); }
+
+    /* Top bar: logo and name on the left, profile icon on the right */
+    body.app-mode .app-hide { display: none !important; }
+    body.app-mode .app-icon { display: flex !important; }
+    body.app-mode .app-brand { display: block !important; }
+    body.app-mode header nav { height: 3.5rem; }
+    body.app-mode header nav .md\:block, body.app-mode header nav .app-brand > span:last-child { display: none !important; }
+    body.app-mode header nav .app-brand { min-width: 0; }
+    body.app-mode header nav .app-brand > span:first-child { display: block; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body.app-mode #guestBtn { width: 2.5rem; height: 2.5rem; padding: 0; justify-content: center; border-radius: 9999px; background: #f4f4f5; }
+    body.app-mode #userBtn { padding: 0; background: transparent; }
+    body.app-mode #userInitial { width: 2.5rem; height: 2.5rem; font-size: .95rem; }
+    body.app-mode #guestCard, body.app-mode #userCard { top: 3.75rem; }
+    html[data-mode="dark"] body.app-mode #guestBtn { background: #262626; }
+    html[data-mode="dark"] body.app-mode .app-icon { color: #e5e5e5; }
+
+    /* Quick action tiles on Home */
+    .app-tile { display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: .75rem .25rem; border-radius: .85rem; background: #fff; box-shadow: 0 0 0 1px #e5e5e5; font-size: .72rem; font-weight: 600; color: #404040; }
+    .app-tile-icon { display: flex; height: 2.25rem; width: 2.25rem; align-items: center; justify-content: center; border-radius: 9999px; background: var(--accent-soft); color: var(--accent); }
+    html[data-mode="dark"] .app-tile { background: #171717; box-shadow: 0 0 0 1px #2e2e2e; color: #d4d4d4; }
+
+    /* Bottom bar */
+    #appNav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; height: calc(var(--app-nav-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: #fff; border-top: 1px solid #e5e5e5; }
+    #appNav button { position: relative; display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; font-size: 11px; font-weight: 600; color: #737373; }
+    #appNav button svg { width: 22px; height: 22px; }
+    #appNav button[aria-current="page"] { color: var(--accent); }
+    #appNav button[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+    #appNav button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+    html[data-mode="dark"] #appNav { background: #171717; border-top-color: #2e2e2e; }
+    html[data-mode="dark"] #appNav button { color: #a3a3a3; }
+    html[data-mode="dark"] #appNav button[aria-current="page"] { color: var(--accent); }
+    body.app-mode .selection-bar { bottom: calc(var(--app-nav-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 12px; z-index: 31; }
+    body.app-mode a[aria-label="Chat on WhatsApp"] { bottom: calc(var(--app-nav-h) + 6rem); }
+
+    /* A tablet shows the app as a phone-width column in the middle */
+    @media (min-width: 640px) {
+      body.app-mode { max-width: 32rem; margin: 0 auto; box-shadow: 0 0 0 1px #e5e5e5; min-height: 100vh; }
+      body.app-mode #appNav, body.app-mode .selection-bar { left: 50%; right: auto; width: 100%; max-width: 32rem; transform: translateX(-50%); }
+    }
+  </style>
+  <% } %>
 </head>
 
-<body class="bg-neutral-100 font-sans text-neutral-900 antialiased selection:bg-blue-600 selection:text-white">
+<body class="bg-neutral-100 font-sans text-neutral-900 antialiased selection:bg-blue-600 selection:text-white<%= appMode ? ' app-mode' : '' %>"<%- appMode ? ' data-tab="home"' : '' %>>
 
   <% if (canInstall) { %>
     <!-- Launch screen of the installed app: the turf's own logo and name (hidden in a normal browser tab) -->
@@ -513,7 +573,7 @@
             <%= name.charAt(0).toUpperCase() %>
           </span>
         <% } %>
-        <span class="hidden min-w-0 leading-tight min-[420px]:block">
+        <span class="app-brand hidden min-w-0 leading-tight min-[420px]:block">
           <span class="block max-w-[9rem] truncate font-bold sm:max-w-xs"><%= name %></span>
           <span class="hidden text-xs text-neutral-500 sm:block">Powered by SquareTurf</span>
         </span>
@@ -535,8 +595,9 @@
         <div id="guestMenu" class="relative <%= currentCustomer ? 'hidden' : '' %>">
           <button id="guestBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="guestCard"
             class="flex items-center gap-1 rounded-lg px-3 py-2 font-semibold text-neutral-800 hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600">
-            Log in
-            <%- icon('chevron', 'h-4 w-4 shrink-0 text-neutral-500 menu-arrow') %>
+            <span class="app-hide">Log in</span>
+            <span class="app-icon hidden items-center justify-center text-neutral-700"><%- icon('user', 'h-5 w-5') %></span>
+            <%- icon('chevron', 'app-hide h-4 w-4 shrink-0 text-neutral-500 menu-arrow') %>
           </button>
 
           <div id="guestCard" role="menu" aria-label="Menu"
@@ -609,9 +670,9 @@
           <button id="userBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="userCard"
             class="flex items-center gap-1.5 rounded-full bg-neutral-100 py-1 pl-1 pr-2 font-semibold text-neutral-800 transition-colors hover:bg-neutral-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 sm:gap-2 sm:pr-3">
             <span id="userInitial" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white"><%= currentCustomer ? initialOf(currentCustomer.name) : '' %></span>
-            <span id="userFirstName" class="max-w-[4.5rem] truncate sm:hidden"><%= currentCustomer ? firstName(currentCustomer.name) : '' %></span>
-            <span id="userFullName" class="hidden max-w-[10rem] truncate sm:inline"><%= currentCustomer ? currentCustomer.name : '' %></span>
-            <%- icon('chevron', 'h-4 w-4 shrink-0 text-neutral-500 menu-arrow') %>
+            <span id="userFirstName" class="app-hide max-w-[4.5rem] truncate sm:hidden"><%= currentCustomer ? firstName(currentCustomer.name) : '' %></span>
+            <span id="userFullName" class="app-hide hidden max-w-[10rem] truncate sm:inline"><%= currentCustomer ? currentCustomer.name : '' %></span>
+            <%- icon('chevron', 'app-hide h-4 w-4 shrink-0 text-neutral-500 menu-arrow') %>
           </button>
 
           <!-- User card -->
@@ -698,7 +759,7 @@
         </div>
 
         <a href="#booking"
-          class="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:px-4">
+          class="app-hide rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:px-4">
           Book now
         </a>
       </div>
@@ -708,7 +769,7 @@
   <main id="top">
 
     <!-- Hero: photo slideshow -->
-    <section class="mx-auto max-w-6xl px-4 pt-4 sm:px-5 sm:pt-5 lg:px-8 lg:pt-6">
+    <section data-app-tab="home" class="mx-auto max-w-6xl px-4 pt-4 sm:px-5 sm:pt-5 lg:px-8 lg:pt-6">
       <div id="heroCarousel" class="relative isolate overflow-hidden rounded-xl bg-neutral-800 sm:rounded-2xl"
            role="region" aria-roledescription="carousel" aria-label="<%= name %> photos">
 
@@ -766,7 +827,7 @@
     </section>
 
     <!-- Venue facts -->
-    <section class="mx-auto max-w-6xl px-4 pt-4 sm:px-5 lg:px-8" aria-label="Quick facts">
+    <section data-app-tab="home" class="mx-auto max-w-6xl px-4 pt-4 sm:px-5 lg:px-8" aria-label="Quick facts">
       <dl class="grid grid-cols-2 overflow-hidden rounded-xl border border-neutral-200 bg-white sm:rounded-2xl lg:grid-cols-4">
         <% facts.forEach(([key, label, value], i) => { %>
           <div class="min-w-0 border-neutral-200 px-4 py-3.5 sm:px-5 sm:py-4 <%= i % 2 === 1 ? 'border-l' : '' %> <%= i > 1 ? 'border-t lg:border-t-0' : '' %> <%= i > 0 ? 'lg:border-l' : '' %> <%= i === facts.length - 1 && facts.length % 2 === 1 ? 'col-span-2 lg:col-span-1' : '' %>">
@@ -777,8 +838,35 @@
       </dl>
     </section>
 
+    <% if (appMode) { %>
+    <!-- App template, Home tab: price and quick actions -->
+    <section data-app-tab="home" class="px-4 pt-4" aria-label="Quick actions">
+      <div class="flex items-center justify-between gap-3 rounded-2xl p-4 text-white" style="background:var(--accent);">
+        <div class="min-w-0">
+          <p class="text-xs opacity-80">Starts from</p>
+          <p class="text-2xl font-extrabold leading-tight"><%= rupees(pricing.lowest || price) %><span class="ml-1 text-sm font-medium opacity-80">/ hour</span></p>
+        </div>
+        <button type="button" data-app-go="book" class="shrink-0 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-sm">Book a slot</button>
+      </div>
+      <div class="mt-3 grid grid-cols-4 gap-2">
+        <button type="button" data-app-go="book" class="app-tile"><span class="app-tile-icon"><%- icon('calendar', 'h-5 w-5') %></span>Slots</button>
+        <button type="button" data-pricing-open class="app-tile"><span class="app-tile-icon"><%- icon('rupee', 'h-5 w-5') %></span>Pricing</button>
+        <% if (tenant.phone) { %>
+          <a href="tel:<%= String(tenant.phone).replace(/[^0-9+]/g, '') %>" class="app-tile"><span class="app-tile-icon"><%- icon('phone', 'h-5 w-5') %></span>Call</a>
+        <% } else { %>
+          <button type="button" data-app-go="more" class="app-tile"><span class="app-tile-icon"><%- icon('phone', 'h-5 w-5') %></span>Contact</button>
+        <% } %>
+        <% if (mapUrl) { %>
+          <a href="<%= mapUrl %>" target="_blank" rel="noopener" class="app-tile"><span class="app-tile-icon"><%- icon('pin', 'h-5 w-5') %></span>Directions</a>
+        <% } else { %>
+          <button type="button" data-app-go="venue" class="app-tile"><span class="app-tile-icon"><%- icon('grid', 'h-5 w-5') %></span>Venue</button>
+        <% } %>
+      </div>
+    </section>
+    <% } %>
+
     <!-- Booking: time slots directly below the banner -->
-    <section id="booking" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
+    <section data-app-tab="book" id="booking" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
      <div class="grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
       <div class="lg:sticky lg:top-24 lg:self-start">
         <div class="flex items-center justify-between gap-3">
@@ -851,7 +939,7 @@
 
     <!-- Ground details and facilities -->
     <% if (hasGround) { %>
-    <section id="facilities" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
+    <section data-app-tab="venue" id="facilities" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
       <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]"><%= services.length ? 'Ground & facilities' : 'Ground details' %></h2>
 
       <% if (sizeText || surfaceText || sportList.length > 1) { %>
@@ -924,7 +1012,7 @@
            return c;
          };
        %>
-      <section id="gallery" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
+      <section data-app-tab="venue" id="gallery" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
         <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Gallery</h2>
         <div class="mt-6 grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 <%= gridCls %>">
           <% shown.forEach((photo, i) => { %>
@@ -943,7 +1031,7 @@
 
     <!-- Reviews (the owner can hide this section on /dashboard/reviews) -->
     <% if (tenant.showReviews !== false) { %>
-    <section id="reviews" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
+    <section data-app-tab="reviews" id="reviews" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Reviews</h2>
         <button id="writeReview" type="button" class="hidden rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700">Write a review</button>
@@ -966,7 +1054,7 @@
     <% } %>
 
     <!-- About -->
-    <section id="about" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
+    <section data-app-tab="home" id="about" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
       <div class="max-w-3xl">
         <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">About the venue</h2>
         <p class="mt-4 text-base leading-relaxed text-neutral-600 sm:text-lg">
@@ -977,7 +1065,7 @@
 
     <!-- Location -->
     <% if (mapUrl) { %>
-      <section id="location" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
+      <section data-app-tab="venue" id="location" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
         <div class="overflow-hidden rounded-lg border border-neutral-200 bg-white">
           <% if (mapEmbed) { %>
             <iframe src="<%= mapEmbed %>" title="Map of <%= name %>" loading="lazy"
@@ -1003,7 +1091,7 @@
 
     <!-- Contact -->
     <% if (hasContact) { %>
-      <section id="contact" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
+      <section data-app-tab="more" id="contact" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
         <div class="flex flex-wrap items-center justify-between gap-5 border-y border-neutral-200 py-6 sm:gap-6 sm:py-8">
           <div>
             <h2 class="text-xl font-bold tracking-tight sm:text-2xl">Need help with a booking?</h2>
@@ -1026,7 +1114,7 @@
     <% } %>
 
     <!-- FAQ -->
-    <section id="faq" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
+    <section data-app-tab="more" id="faq" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14">
       <h2 class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Frequently asked questions</h2>
       <div class="mt-6 divide-y divide-neutral-200 border-y border-neutral-200">
         <% faqs.forEach(([question, answer]) => { %>
@@ -1045,7 +1133,7 @@
   </main>
 
   <!-- Footer: links, social icons, policy -->
-  <footer class="border-t border-neutral-200 bg-white">
+  <footer data-app-tab="more" class="border-t border-neutral-200 bg-white">
     <div class="mx-auto max-w-6xl px-5 py-6 lg:px-8">
       <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div class="min-w-0">
@@ -1093,6 +1181,29 @@
       </p>
     </div>
   </footer>
+
+  <% if (appMode) { %>
+  <!-- App template: tabs along the bottom -->
+  <nav id="appNav" aria-label="Sections">
+    <button type="button" data-app-tab-btn="home" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home
+    </button>
+    <button type="button" data-app-tab-btn="book">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>Book
+    </button>
+    <button type="button" data-app-tab-btn="venue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Venue
+    </button>
+    <% if (appReviews) { %>
+    <button type="button" data-app-tab-btn="reviews">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Reviews
+    </button>
+    <% } %>
+    <button type="button" data-app-tab-btn="more">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>More
+    </button>
+  </nav>
+  <% } %>
 
   <!-- Floating WhatsApp chat button: shown only when the owner switches it on in Website settings -->
   <% if (waUrl && tenant.showWhatsappButton === true) { %>
@@ -3247,6 +3358,84 @@
       });
       laterBtn.addEventListener('click', hideForNow);
       document.getElementById('installClose').addEventListener('click', hideForNow);
+    })();
+  </script>
+  <% } %>
+
+
+  <% if (appMode) { %>
+  <!-- App template: switching tabs -->
+  <script>
+    (function () {
+      'use strict';
+      var nav = document.getElementById('appNav');
+      if (!nav) return;
+      var buttons = Array.prototype.slice.call(nav.querySelectorAll('[data-app-tab-btn]'));
+      var tabs = buttons.map(function (b) { return b.getAttribute('data-app-tab-btn'); });
+      var KEY = 'stAppTab';
+      var tabPushed = false;      // true once the Back button has a step that returns to Home
+
+      function setTab(tab, keepScroll) {
+        if (tabs.indexOf(tab) < 0) tab = 'home';
+        document.body.setAttribute('data-tab', tab);
+        buttons.forEach(function (b) {
+          if (b.getAttribute('data-app-tab-btn') === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+        });
+        try { sessionStorage.setItem(KEY, tab); } catch (e) {}
+        if (!keepScroll) window.scrollTo(0, 0);
+      }
+
+      /* Back goes to Home first, and only then leaves the website */
+      function show(tab, keepScroll) {
+        var from = document.body.getAttribute('data-tab');
+        if (tab !== 'home' && !tabPushed) {
+          try { history.pushState({ stTab: true }, '', location.href); tabPushed = true; } catch (e) {}
+        } else if (tab === 'home' && tabPushed && from !== 'home') {
+          tabPushed = false;
+          setTab('home', keepScroll);
+          try { history.back(); } catch (e) {}
+          return;
+        }
+        setTab(tab, keepScroll);
+      }
+
+      nav.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-app-tab-btn]');
+        if (b) show(b.getAttribute('data-app-tab-btn'));
+      });
+      document.addEventListener('click', function (e) {
+        var go = e.target.closest && e.target.closest('[data-app-go]');
+        if (go) { show(go.getAttribute('data-app-go')); return; }
+        /* Links such as "#booking" or "#contact" open the tab that holds that section */
+        var a = e.target.closest && e.target.closest('a[href^="#"]');
+        if (!a) return;
+        var id = a.getAttribute('href').slice(1);
+        if (!id) return;
+        if (id === 'top') { e.preventDefault(); show('home'); return; }
+        var target = document.getElementById(id);
+        var holder = target && target.closest('[data-app-tab]');
+        if (!holder) return;
+        e.preventDefault();
+        show(holder.getAttribute('data-app-tab'), true);
+        requestAnimationFrame(function () { target.scrollIntoView({ block: 'start' }); });
+      });
+
+      window.addEventListener('popstate', function (e) {
+        /* We arrived at the first entry again (the step for tabs was used up) */
+        if (tabPushed && !(e.state && (e.state.stTab || e.state.stLayer))) {
+          tabPushed = false;
+          if (document.body.getAttribute('data-tab') !== 'home') setTab('home');
+        }
+      });
+
+      var first = 'home', hash = location.hash.slice(1);
+      var holder = hash && document.getElementById(hash) && document.getElementById(hash).closest('[data-app-tab]');
+      if (holder) first = holder.getAttribute('data-app-tab');
+      else { try { first = sessionStorage.getItem(KEY) || 'home'; } catch (e) {} }
+      if (tabs.indexOf(first) < 0) first = 'home';
+      if (first !== 'home') { try { history.pushState({ stTab: true }, '', location.href); tabPushed = true; } catch (e) {} }
+      setTab(first, true);
+      if (holder && hash) requestAnimationFrame(function () { document.getElementById(hash).scrollIntoView({ block: 'start' }); });
     })();
   </script>
   <% } %>

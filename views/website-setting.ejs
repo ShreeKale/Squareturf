@@ -221,6 +221,51 @@
 
     <!-- Website appearance: hero images, logo, photos, theme, about text -->
     <div data-panel="appearance" class="space-y-6" hidden>
+    <section class="<%= card %>">
+      <h2 class="<%= h2Cls %>">Website template</h2>
+      <p class="mt-1 text-sm text-neutral-500">Choose how your website looks to customers. Your photos, prices and bookings stay the same.</p>
+      <% const tplNow = (tenant && tenant.template === 'app') ? 'app' : 'classic'; %>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Website template">
+        <label class="block cursor-pointer">
+          <input type="radio" name="template" value="classic" form="templateForm" class="peer sr-only" <%= tplNow === 'classic' ? 'checked' : '' %>>
+          <span class="block rounded-xl p-3 ring-1 ring-neutral-200 transition peer-checked:bg-neutral-50 peer-checked:ring-2 peer-checked:ring-neutral-900 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-neutral-900">
+            <span class="mb-3 block overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-200" aria-hidden="true">
+              <span class="flex items-center gap-1.5 border-b border-neutral-200 bg-white px-2 py-1.5"><span class="h-2 w-2 rounded bg-neutral-800"></span><span class="h-1.5 w-10 rounded bg-neutral-300"></span><span class="ml-auto h-1.5 w-6 rounded bg-neutral-300"></span><span class="h-1.5 w-6 rounded bg-neutral-800"></span></span>
+              <span class="block px-2 pb-2 pt-2"><span class="block h-11 rounded bg-neutral-300"></span><span class="mt-1.5 grid grid-cols-4 gap-1"><span class="h-4 rounded bg-white"></span><span class="h-4 rounded bg-white"></span><span class="h-4 rounded bg-white"></span><span class="h-4 rounded bg-white"></span></span><span class="mt-1.5 grid grid-cols-6 gap-1"><span class="h-3 rounded bg-white"></span><span class="h-3 rounded bg-white"></span><span class="h-3 rounded bg-white"></span><span class="h-3 rounded bg-white"></span><span class="h-3 rounded bg-white"></span><span class="h-3 rounded bg-white"></span></span></span>
+            </span>
+            <span class="block font-semibold text-neutral-900">Classic website</span>
+            <span class="mt-0.5 block text-sm text-neutral-500">One long page with every section, and a menu at the top.</span>
+          </span>
+        </label>
+        <label class="block cursor-pointer">
+          <input type="radio" name="template" value="app" form="templateForm" class="peer sr-only" <%= tplNow === 'app' ? 'checked' : '' %>>
+          <span class="block rounded-xl p-3 ring-1 ring-neutral-200 transition peer-checked:bg-neutral-50 peer-checked:ring-2 peer-checked:ring-neutral-900 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-neutral-900">
+            <span class="mb-3 flex justify-center rounded-lg bg-neutral-100 py-2 ring-1 ring-neutral-200" aria-hidden="true">
+              <span class="flex h-[5.4rem] w-14 flex-col overflow-hidden rounded-lg border-2 border-neutral-800 bg-white">
+                <span class="flex items-center justify-between px-1.5 py-1"><span class="h-1.5 w-1.5 rounded bg-neutral-800"></span><span class="h-2 w-2 rounded-full bg-neutral-300"></span></span>
+                <span class="mx-1 block h-6 rounded bg-neutral-300"></span>
+                <span class="mx-1 mt-1 grid grid-cols-4 gap-0.5"><span class="h-2 rounded bg-neutral-200"></span><span class="h-2 rounded bg-neutral-200"></span><span class="h-2 rounded bg-neutral-200"></span><span class="h-2 rounded bg-neutral-200"></span></span>
+                <span class="mt-auto flex justify-around border-t border-neutral-200 py-1"><span class="h-1.5 w-1.5 rounded-sm bg-neutral-800"></span><span class="h-1.5 w-1.5 rounded-sm bg-neutral-300"></span><span class="h-1.5 w-1.5 rounded-sm bg-neutral-300"></span><span class="h-1.5 w-1.5 rounded-sm bg-neutral-300"></span></span>
+              </span>
+            </span>
+            <span class="block font-semibold text-neutral-900">Mobile app</span>
+            <span class="mt-0.5 block text-sm text-neutral-500">Built like an app: tabs along the bottom, your profile at the top.</span>
+          </span>
+        </label>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-neutral-500">Now showing: <span class="font-semibold text-neutral-800"><%= tplNow === 'app' ? 'Mobile app' : 'Classic website' %></span></p>
+        <button type="submit" form="templateForm" id="tplSave" disabled class="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-40">Use this template</button>
+      </div>
+      <script>
+        (function () {
+          var now = <%- JSON.stringify(tplNow) %>, btn = document.getElementById('tplSave');
+          document.querySelectorAll('input[name="template"][form="templateForm"]').forEach(function (r) {
+            r.addEventListener('change', function () { btn.disabled = (document.querySelector('input[name="template"][form="templateForm"]:checked') || {}).value === now; });
+          });
+        })();
+      </script>
+    </section>
     <a href="/dashboard/hero" class="<%= card %> flex items-center gap-4 !p-4 transition-colors hover:bg-neutral-50 sm:!p-5">
       <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-700"><svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg></span>
       <span class="min-w-0 flex-1"><span class="block font-semibold text-neutral-900">Hero images</span><span class="mt-0.5 block text-sm text-neutral-500">The slideshow at the very top of your website. Opens its own page.</span></span>
@@ -309,6 +354,8 @@
   </form>
 
   <!-- WhatsApp chat button: saves on its own, separate from the big form above -->
+  <form id="templateForm" method="post" action="/dashboard/template"></form>
+
   <section data-panel="whatsapp" hidden class="<%= card %> mt-6">
     <h2 class="<%= h2Cls %>">Chat button</h2>
     <p class="mt-1 text-sm text-neutral-600">A round green WhatsApp button floats at the bottom right of your website. Visitors tap it to message you. It uses the WhatsApp number above, or your phone number if that is empty.</p>

@@ -75,6 +75,7 @@ const tenantSchema = new mongoose.Schema({
   services: [serviceSchema],
   facilitiesSet: { type: Boolean, default: false }, // true once the owner chose facilities (an empty list then means "none")
   theme: { type: String, default: 'blue' },
+  template: { type: String, enum: ['classic', 'app'], default: 'classic' }, // how the public website is laid out: the classic page, or like a mobile app
 
   /* Links and policy shown on the public website (all optional) */
   whatsapp: { type: String, default: '' },
