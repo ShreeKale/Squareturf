@@ -472,9 +472,9 @@
   <% if (appMode) { %>
   <style>
     /* ---- "App" template: tabs, bottom bar, profile icon ---- */
-    :root { --app-nav-h: 3.5rem; }
-    body.app-mode { background: #f4f4f5; }
-    html[data-mode="dark"] body.app-mode { background: #0a0a0a; }
+    :root { --app-nav-h: 3.75rem; }
+    body.app-mode { background: #fff; --app-soft: #f4f4f5; --app-line: #ececec; }
+    html[data-mode="dark"] body.app-mode { background: #0a0a0a; --app-soft: #1a1a1a; --app-line: #2a2a2a; }
     body.app-mode [data-app-tab] { display: none; }
     body.app-mode[data-tab="home"] [data-app-tab="home"],
     body.app-mode[data-tab="book"] [data-app-tab="book"],
@@ -506,17 +506,104 @@
     html[data-mode="dark"] .app-tile { background: #171717; box-shadow: 0 0 0 1px #2e2e2e; color: #d4d4d4; }
 
     /* Bottom bar */
-    #appNav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; height: calc(var(--app-nav-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: #fff; border-top: 1px solid #e5e5e5; }
+    #appNav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; height: calc(var(--app-nav-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-top: 1px solid #ececec; }
     #appNav button { position: relative; display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; font-size: 11px; font-weight: 600; color: #737373; }
-    #appNav button svg { width: 22px; height: 22px; }
+    #appNav button svg { width: 22px; height: 22px; box-sizing: content-box; padding: 4px 16px; border-radius: 9999px; transition: background-color .2s; }
     #appNav button[aria-current="page"] { color: var(--accent); }
-    #appNav button[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+    #appNav button[aria-current="page"] svg { background: var(--accent-soft); }
+    #appNav button { gap: 0; }
     #appNav button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
-    html[data-mode="dark"] #appNav { background: #171717; border-top-color: #2e2e2e; }
+    html[data-mode="dark"] #appNav { background: rgba(18,18,18,.94); border-top-color: #2a2a2a; }
     html[data-mode="dark"] #appNav button { color: #a3a3a3; }
     html[data-mode="dark"] #appNav button[aria-current="page"] { color: var(--accent); }
     body.app-mode .selection-bar { bottom: calc(var(--app-nav-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: 12px; z-index: 31; }
     body.app-mode a[aria-label="Chat on WhatsApp"] { bottom: calc(var(--app-nav-h) + 6rem); }
+
+
+    /* ---- App look: full-bleed hero, swipe rails, story shortcuts, floating book button ---- */
+    body.app-mode { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+    body.app-mode button, body.app-mode a { touch-action: manipulation; }
+    body.app-mode [data-app-tab]:not(.app-hero-sec) { animation: appIn .24s ease-out both; }
+    @keyframes appIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { body.app-mode [data-app-tab] { animation: none !important; } }
+
+    /* Top bar floats over the hero on Home (like a streaming app), solid on the other tabs */
+    body.app-mode header { background: rgba(255,255,255,.92); }
+    html[data-mode="dark"] body.app-mode header { background: rgba(10,10,10,.92); border-color: #2a2a2a; }
+    body.app-mode[data-tab="home"] header { position: absolute; left: 0; right: 0; background: transparent !important; border-color: transparent; backdrop-filter: none; }
+    body.app-mode[data-tab="home"] header nav .app-brand > span:first-child { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+    body.app-mode[data-tab="home"] #guestBtn, body.app-mode[data-tab="home"] #userBtn { background: rgba(0,0,0,.38); color: #fff; backdrop-filter: blur(6px); }
+    body.app-mode[data-tab="home"] #guestBtn .app-icon { color: #fff; }
+
+    /* Hero: edge to edge, tall, the page slides up over it */
+    body.app-mode .app-hero-sec { padding: 0 !important; max-width: none; }
+    body.app-mode #heroCarousel { border-radius: 0; }
+    body.app-mode #heroCarousel > div.flex { min-height: clamp(330px, 56vh, 470px); padding: 5rem 1.25rem 3.25rem; }
+    body.app-mode #heroCarousel h1 { font-size: 2rem; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+    body.app-mode #heroCarousel .arrow, body.app-mode #heroCarousel a[href="#booking"] { display: none !important; }
+    body.app-mode #heroCarousel [data-dots] { top: auto; right: auto; left: 1.25rem; bottom: 2.4rem; }
+    body.app-mode .app-facts-sec { position: relative; z-index: 1; margin-top: -1.5rem; padding: 1.25rem 0 0 !important; border-radius: 1.5rem 1.5rem 0 0; background: #fff; }
+    html[data-mode="dark"] body.app-mode .app-facts-sec { background: #0a0a0a; }
+
+    /* Facts become swipe chips */
+    body.app-mode .app-facts-sec dl { display: flex; gap: .5rem; overflow-x: auto; border: 0; border-radius: 0; background: transparent; padding: 0 1rem; scrollbar-width: none; scroll-snap-type: x proximity; }
+    body.app-mode .app-facts-sec dl::-webkit-scrollbar { display: none; }
+    body.app-mode .app-facts-sec dl > div { flex: none; display: flex; align-items: baseline; gap: .45rem; padding: .5rem .95rem !important; border: 1px solid var(--app-line) !important; border-radius: 9999px; background: var(--app-soft); scroll-snap-align: start; }
+    body.app-mode .app-facts-sec dt { font-size: .72rem; }
+    body.app-mode .app-facts-sec dd { margin: 0; font-size: .85rem; font-weight: 700; max-width: none; }
+    html[data-mode="dark"] body.app-mode .app-facts-sec dd { color: #f5f5f5; }
+
+    /* Section rhythm and headings */
+    body.app-mode [data-app-tab].mx-auto:not(.app-hero-sec) { max-width: none; padding: 1.5rem 1rem 0; }
+    body.app-mode [data-app-tab] h2 { font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; }
+    body.app-mode .app-home-sec { padding-top: 1.1rem !important; }
+
+    /* Price card and story-style shortcuts */
+    .app-price { display: flex; align-items: center; justify-content: space-between; gap: .75rem; border-radius: 1.1rem; padding: 1rem 1.1rem; color: #fff; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #000)); }
+    .app-price p { margin: 0; }
+    .app-price button { border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: .8rem; font-weight: 700; padding: .5rem .85rem; border-radius: 9999px; }
+    body.app-mode .app-tiles { display: flex; justify-content: space-between; gap: .5rem; margin-top: 1.25rem; }
+    .app-tile { flex: 1; min-width: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; gap: .45rem; font-size: .72rem; font-weight: 600; color: #404040; }
+    .app-tile-icon { height: 3.5rem; width: 3.5rem; background: var(--accent-soft); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); }
+    .app-tile-icon svg { height: 1.35rem; width: 1.35rem; }
+    html[data-mode="dark"] .app-tile { background: none; box-shadow: none; color: #d4d4d4; }
+    html[data-mode="dark"] .app-tile-icon { box-shadow: 0 0 0 2px #0a0a0a, 0 0 0 4px var(--accent); }
+
+    /* Venue: swipe rails like a streaming app */
+    body.app-mode #facilities > .grid, body.app-mode #gallery > .grid { display: flex !important; gap: .75rem; overflow-x: auto; margin: 1rem -1rem 0; padding: 0 1rem .25rem; scroll-snap-type: x mandatory; scroll-padding-left: 1rem; scrollbar-width: none; }
+    body.app-mode #facilities > .grid::-webkit-scrollbar, body.app-mode #gallery > .grid::-webkit-scrollbar { display: none; }
+    body.app-mode #facilities > .grid > article { flex: 0 0 68%; height: 12rem; scroll-snap-align: start; border-radius: 1.1rem; }
+    body.app-mode #gallery > .grid > button { flex: 0 0 46%; width: auto; height: auto; grid-column: auto !important; grid-row: auto !important; aspect-ratio: 3 / 4 !important; scroll-snap-align: start; border-radius: 1.1rem; }
+    body.app-mode #facilities dl { border: 0; background: var(--app-soft); border-radius: 1.1rem; padding: 0 1rem; margin-top: 1rem; }
+    body.app-mode #facilities dl > div { border-color: var(--app-line); }
+    html[data-mode="dark"] body.app-mode #facilities dd { color: #f5f5f5; }
+
+    /* Book: no card chrome, big tappable dates and slots */
+    body.app-mode #booking > .grid { gap: 1rem; }
+    body.app-mode #booking .lg\:sticky > p { display: none; }
+    body.app-mode #booking .lg\:sticky > p:first-of-type { display: block; margin-top: .35rem; font-size: .85rem; }
+    body.app-mode #booking .min-w-0 > .rounded-lg { border: 0; background: transparent; padding: 0; }
+    html[data-mode="dark"] body.app-mode #booking .min-w-0 > .rounded-lg { background: transparent; }
+    body.app-mode #slotGrid button { min-height: 3.25rem; border-radius: .9rem; }
+    body.app-mode #dayPrev, body.app-mode #dayNext { display: none !important; }
+
+    /* Reviews and More */
+    body.app-mode #ratingSummary, body.app-mode #reviewList > li { border-radius: 1.1rem; }
+    body.app-mode #contact > div { border: 0; background: var(--app-soft); border-radius: 1.1rem; padding: 1rem; }
+    body.app-mode #faq > div { border: 0; background: var(--app-soft); border-radius: 1.1rem; padding: 0 1rem; }
+    body.app-mode #faq summary { font-size: .95rem; }
+    html[data-mode="dark"] body.app-mode #faq summary { color: #f5f5f5; }
+
+    /* Dark: tinted accent instead of the pale light one */
+    html[data-mode="dark"] body.app-mode { --accent-soft: rgba(96, 130, 255, .2); }
+    html[data-mode="dark"] body.app-mode .app-tile-icon, html[data-mode="dark"] #appNav button[aria-current="page"] svg { color: #fff; }
+    html[data-mode="dark"] body.app-mode[data-tab="home"] header { border-color: transparent !important; }
+
+    /* Floating book button on Home */
+    .app-fab { position: fixed; left: 50%; bottom: calc(var(--app-nav-h) + env(safe-area-inset-bottom, 0px) + .85rem); z-index: 29; display: none; align-items: center; gap: .5rem; border: 0; border-radius: 9999px; padding: .85rem 1.5rem; background: var(--accent); color: #fff; font-size: .95rem; font-weight: 700; box-shadow: 0 10px 24px -6px rgba(0,0,0,.4); transform: translateX(-50%); }
+    .app-fab svg { height: 1.1rem; width: 1.1rem; }
+    body.app-mode[data-tab="home"] .app-fab { display: inline-flex; }
+    body.app-mode .selection-bar:not([hidden]) ~ .app-fab { display: none; }
 
     /* A tablet shows the app as a phone-width column in the middle */
     @media (min-width: 640px) {
@@ -769,7 +856,7 @@
   <main id="top">
 
     <!-- Hero: photo slideshow -->
-    <section data-app-tab="home" class="mx-auto max-w-6xl px-4 pt-4 sm:px-5 sm:pt-5 lg:px-8 lg:pt-6">
+    <section data-app-tab="home" class="mx-auto max-w-6xl px-4 pt-4 sm:px-5 sm:pt-5 lg:px-8 lg:pt-6<%= appMode ? ' app-hero-sec' : '' %>">
       <div id="heroCarousel" class="relative isolate overflow-hidden rounded-xl bg-neutral-800 sm:rounded-2xl"
            role="region" aria-roledescription="carousel" aria-label="<%= name %> photos">
 
@@ -827,7 +914,7 @@
     </section>
 
     <!-- Venue facts -->
-    <section data-app-tab="home" class="mx-auto max-w-6xl px-4 pt-4 sm:px-5 lg:px-8" aria-label="Quick facts">
+    <section data-app-tab="home" class="mx-auto max-w-6xl px-4 pt-4 sm:px-5 lg:px-8<%= appMode ? ' app-facts-sec' : '' %>" aria-label="Quick facts">
       <dl class="grid grid-cols-2 overflow-hidden rounded-xl border border-neutral-200 bg-white sm:rounded-2xl lg:grid-cols-4">
         <% facts.forEach(([key, label, value], i) => { %>
           <div class="min-w-0 border-neutral-200 px-4 py-3.5 sm:px-5 sm:py-4 <%= i % 2 === 1 ? 'border-l' : '' %> <%= i > 1 ? 'border-t lg:border-t-0' : '' %> <%= i > 0 ? 'lg:border-l' : '' %> <%= i === facts.length - 1 && facts.length % 2 === 1 ? 'col-span-2 lg:col-span-1' : '' %>">
@@ -840,15 +927,15 @@
 
     <% if (appMode) { %>
     <!-- App template, Home tab: price and quick actions -->
-    <section data-app-tab="home" class="px-4 pt-4" aria-label="Quick actions">
-      <div class="flex items-center justify-between gap-3 rounded-2xl p-4 text-white" style="background:var(--accent);">
+    <section data-app-tab="home" class="app-home-sec px-4 pt-4" aria-label="Quick actions">
+      <div class="app-price">
         <div class="min-w-0">
           <p class="text-xs opacity-80">Starts from</p>
           <p class="text-2xl font-extrabold leading-tight"><%= rupees(pricing.lowest || price) %><span class="ml-1 text-sm font-medium opacity-80">/ hour</span></p>
         </div>
-        <button type="button" data-app-go="book" class="shrink-0 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-sm">Book a slot</button>
+        <button type="button" data-pricing-open>View pricing</button>
       </div>
-      <div class="mt-3 grid grid-cols-4 gap-2">
+      <div class="app-tiles">
         <button type="button" data-app-go="book" class="app-tile"><span class="app-tile-icon"><%- icon('calendar', 'h-5 w-5') %></span>Slots</button>
         <button type="button" data-pricing-open class="app-tile"><span class="app-tile-icon"><%- icon('rupee', 'h-5 w-5') %></span>Pricing</button>
         <% if (tenant.phone) { %>
@@ -1206,6 +1293,9 @@
   <% } %>
 
   <!-- Floating WhatsApp chat button: shown only when the owner switches it on in Website settings -->
+  <% if (appMode) { %>
+  <button type="button" class="app-fab" data-app-go="book"><%- icon('calendar', 'h-5 w-5') %>Book a slot</button>
+  <% } %>
   <% if (waUrl && tenant.showWhatsappButton === true) { %>
     <a href="<%= waUrl %>" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"
        class="fixed bottom-24 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-white shadow-lg hover:bg-green-600">
