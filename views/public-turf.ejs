@@ -770,10 +770,64 @@
     body.app-mode #faq details + details { border-top: 1px solid var(--app-line); }
 
     /* A tablet shows the app as a phone-width column in the middle */
-    @media (min-width: 640px) {
+    @media (min-width: 640px) and (max-width: 1023.98px) {
       body.app-mode { max-width: 32rem; margin: 0 auto; box-shadow: 0 0 0 1px #e5e5e5; min-height: 100vh; }
       body.app-mode .selection-bar { left: 50%; right: auto; width: 100%; max-width: 32rem; transform: translateX(-50%); }
       body.app-mode #appNav { left: 50%; right: auto; width: calc(100% - 1.5rem); max-width: calc(32rem - 1.5rem); transform: translateX(-50%); }
+    }
+
+    /* ---- Computers: a real desktop layout. Tabs move into the top bar, content uses the full width ---- */
+    @media (min-width: 1024px) {
+      body.app-mode { max-width: none; margin: 0; box-shadow: none; }
+      body.app-mode main { padding-bottom: 3rem; }
+      body.app-mode footer { margin-bottom: 0; }
+
+      /* Top bar is always solid (it no longer floats over the hero) */
+      body.app-mode header, body.app-mode[data-tab="home"] header { position: sticky; top: 0; background: rgba(255,255,255,.96) !important; border-color: var(--app-line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+      html[data-mode="dark"] body.app-mode header, html[data-mode="dark"] body.app-mode[data-tab="home"] header { background: rgba(10,10,10,.96) !important; border-color: #262626 !important; }
+      body.app-mode header nav { height: 4rem; }
+      body.app-mode[data-tab="home"] header nav .app-brand > span:first-child { color: inherit; text-shadow: none; }
+      body.app-mode[data-tab="home"] #guestBtn, body.app-mode[data-tab="home"] #userBtn { background: #f4f4f5; color: inherit; -webkit-backdrop-filter: none; backdrop-filter: none; }
+      body.app-mode[data-tab="home"] #userBtn { background: transparent; }
+      body.app-mode[data-tab="home"] #guestBtn .app-icon { color: inherit; }
+      html[data-mode="dark"] body.app-mode[data-tab="home"] #guestBtn { background: #262626; }
+      body.app-mode #guestCard, body.app-mode #userCard { top: 4.25rem; }
+
+      /* Tabs sit in the middle of the top bar */
+      body.app-mode #appNav { top: 0; bottom: auto; left: 50%; right: auto; width: auto; max-width: none; height: 4rem; padding: 0; gap: .25rem; transform: translateX(-50%); border: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 50; }
+      html[data-mode="dark"] body.app-mode #appNav { background: transparent; border: 0; box-shadow: none; }
+      body.app-mode #appNav button { flex: none; flex-direction: row; gap: .5rem; height: 100%; padding: 0 1.1rem; font-size: .9rem; cursor: pointer; }
+      body.app-mode #appNav button svg { width: 20px; height: 20px; padding: 0; }
+      body.app-mode #appNav button[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--accent); }
+      body.app-mode #appNav button:not([aria-current="page"]):hover { color: var(--accent-text, var(--accent)); }
+      body.app-mode .selection-bar { bottom: 0; left: 50%; right: auto; width: 100%; max-width: 44rem; transform: translateX(-50%); }
+      body.app-mode a[aria-label="Chat on WhatsApp"] { bottom: 1.5rem; }
+
+      /* Page width */
+      body.app-mode [data-app-tab].mx-auto:not(.app-hero-sec) { max-width: 72rem; padding: 2rem 2rem 0; }
+      body.app-mode [data-app-tab="profile"].mx-auto:not(.app-hero-sec), body.app-mode [data-app-tab="profile"] { max-width: 46rem; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
+      body.app-mode #profile { padding-top: 2rem; }
+
+      /* Home */
+      body.app-mode .app-hero-sec { max-width: 72rem; margin: 1.5rem auto 0; padding: 0 2rem !important; }
+      body.app-mode #heroCarousel { border-radius: 5px; }
+      body.app-mode #heroCarousel > div.flex:not([data-dots]) { min-height: 26rem; padding: 2rem; }
+      body.app-mode #heroCarousel [data-dots] { left: 1.5rem; bottom: 1.25rem; }
+      body.app-mode #heroCarousel .arrow { display: inline-flex !important; }
+      body.app-mode .app-facts-sec { margin-top: 0; padding: 1.5rem 2rem 0 !important; border-radius: 0 !important; background: transparent; }
+      html[data-mode="dark"] body.app-mode .app-facts-sec { background: transparent; }
+      body.app-mode .app-facts-sec dl { grid-template-columns: repeat(4, 1fr); gap: .75rem; padding: 0; }
+      body.app-mode .app-facts-sec #reminder { padding: 0 0 .75rem; }
+      body.app-mode[data-tab="home"] .app-home-sec { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; gap: 1rem; max-width: 72rem; margin: 0 auto; padding: 1rem 2rem 0 !important; }
+      body.app-mode .app-home-sec .app-price { padding: 1.5rem; }
+      body.app-mode .app-home-sec .app-tiles { margin-top: 0; align-items: center; justify-content: space-around; padding: 1rem; border: 1px solid var(--app-line); border-radius: 5px; background: var(--app-soft); }
+      body.app-mode .app-foot { margin: 3rem auto 0; max-width: 72rem; }
+
+      /* Venue: grids instead of swipe rails */
+      body.app-mode #facilities > .grid { display: grid !important; grid-template-columns: repeat(3, 1fr); overflow: visible; margin: 1rem 0 0; padding: 0; }
+      body.app-mode #facilities > .grid > article { flex: none; height: 12rem; }
+      body.app-mode #gallery > .grid { display: grid !important; grid-template-columns: repeat(4, 1fr); overflow: visible; margin: 1rem 0 0; padding: 0; }
+      body.app-mode #gallery > .grid > button { flex: none; width: 100%; aspect-ratio: 4 / 3 !important; }
     }
   </style>
   <% } %>

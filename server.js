@@ -233,22 +233,7 @@ function clearSessionCustomer(req, tenant) {
   req.session.customers = customers;
 }
 
-/* A computer shows the App template as a phone in the middle of the screen (the page itself runs inside it) */
-const isPhoneBrowser = (req) => /Mobi|Android|iPhone|iPod/i.test(req.get('user-agent') || '');
-
 async function renderTurfPage(req, res, tenant) {
-  if (tenant.template === 'app' && !req.query.frame && !isPhoneBrowser(req)) {
-    const url = new URL(req.originalUrl, 'http://localhost');
-    url.searchParams.set('frame', '1');
-    return res.render('public-turf-frame', {
-      title: tenant.name,
-      tenant,
-      theme: themeFor(tenant.theme),
-      pwaBase: pwaBaseFor(req, tenant),
-      frameSrc: url.pathname + url.search
-    });
-  }
-
   const customer = await getSessionCustomer(req, tenant);
 
   /* Closures coming up (maintenance, events ...) are shown to customers with their reason */
