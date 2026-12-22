@@ -85,9 +85,10 @@
   /* Reminder under the hero: the logged-in customer's next booking (filled in by the page script) */
   const reminderCard = `<div class="reminder-card">
       <span class="reminder-ico">${icon('bell', 'h-5 w-5')}</span>
-      <div class="min-w-0 flex-1">
+      <div class="reminder-body min-w-0 flex-1">
         <p id="reminderTitle" class="reminder-title"></p>
         <p id="reminderText" class="reminder-text"></p>
+        <p id="reminderNote" class="reminder-note hidden"></p>
       </div>
       <button type="button" id="reminderView" class="reminder-view">View</button>
       <button type="button" id="reminderClose" class="reminder-close" aria-label="Dismiss">${icon('close', 'h-4 w-4')}</button>
@@ -491,9 +492,18 @@
     .reminder-ico { display: flex; height: 2.4rem; width: 2.4rem; flex: none; align-items: center; justify-content: center; border-radius: .6rem; background: var(--accent); color: #fff; }
     .reminder-title { margin: 0; font-size: .92rem; font-weight: 700; line-height: 1.25; }
     .reminder-text { margin: .1rem 0 0; font-size: .8rem; line-height: 1.3; opacity: .8; }
+    .reminder-note { margin: .25rem 0 0; font-size: .75rem; line-height: 1.3; opacity: .7; }
     .reminder-view { flex: none; border: 0; border-radius: .5rem; padding: .5rem .85rem; background: var(--accent); color: #fff; font-size: .82rem; font-weight: 700; }
     .reminder-close { display: flex; height: 2rem; width: 2rem; flex: none; align-items: center; justify-content: center; border: 0; border-radius: .5rem; background: transparent; color: inherit; opacity: .6; }
     .reminder-close:hover { opacity: 1; }
+    @media (max-width: 639.98px) {
+      .reminder-card { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "ico body close" "view view view"; align-items: start; gap: .65rem .75rem; padding: .8rem; }
+      .reminder-ico { grid-area: ico; }
+      .reminder-body { grid-area: body; padding-top: .05rem; }
+      .reminder-title { font-size: .95rem; }
+      .reminder-close { grid-area: close; margin: -.3rem -.3rem 0 0; }
+      .reminder-view { grid-area: view; width: 100%; padding: .65rem 1rem; font-size: .88rem; text-align: center; }
+    }
     html[data-mode="dark"] .reminder-card { background: color-mix(in srgb, var(--accent) 18%, #141414); color: #f5f5f5; }
     .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -2348,11 +2358,13 @@
             when = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : formatDate(b.date);
           }
           const confirmed = b.status === 'confirmed';
-          document.getElementById('reminderTitle').textContent = (confirmed ? 'Booking confirmed' : 'Booking request sent') + ' · ' + when;
+          document.getElementById('reminderTitle').textContent = confirmed ? 'Booking confirmed' : 'Booking request sent';
           document.getElementById('reminderText').textContent =
-            `${formatDate(b.date)} · ${formatTime(b.startTime)} – ${formatTime(b.endTime)}` +
-            (confirmed ? '' : ' · Waiting for the turf to confirm') +
+            `${when} · ${formatTime(b.startTime)} – ${formatTime(b.endTime)}` +
             (upcoming.length > 1 ? ` · +${upcoming.length - 1} more` : '');
+          const note = document.getElementById('reminderNote');
+          note.textContent = 'Waiting for the turf to confirm';
+          note.classList.toggle('hidden', confirmed);
 
           const key = (b.bookingCode || (b.ids && b.ids.join(',')) || b.date + b.startTime) + ':' + b.status;
           let off = '';
