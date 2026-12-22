@@ -568,7 +568,7 @@
     /* Hero: edge to edge, tall, the page slides up over it */
     body.app-mode .app-hero-sec { padding: 0 !important; max-width: none; }
     body.app-mode #heroCarousel { border-radius: 0; }
-    body.app-mode #heroCarousel > div.flex { min-height: clamp(330px, 56vh, 470px); padding: 5rem 1.25rem 3.25rem; }
+    body.app-mode #heroCarousel > div.flex { min-height: clamp(280px, 44vh, 400px); padding: 5rem 1.25rem 3.25rem; }
     body.app-mode #heroCarousel h1 { font-size: 2rem; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
     body.app-mode #heroCarousel .arrow, body.app-mode #heroCarousel a[href="#booking"] { display: none !important; }
     body.app-mode #heroCarousel [data-dots] { top: auto; right: auto; left: 1.25rem; bottom: 2.4rem; }
@@ -740,6 +740,32 @@
     body.app-mode .app-facts-sec #reminder { padding: 0 1rem .75rem; }
     body.app-mode #guestBtn, body.app-mode #userBtn, body.app-mode #userInitial { border-radius: 9999px !important; }   /* the profile icon stays round */
     body.app-mode .social { border-radius: 5px !important; }
+
+
+    /* ---- Profile: cover, avatar, stats, tidy sections ---- */
+    body.app-mode #profile { padding-top: 1rem; }
+    .prof-card { overflow: hidden; border-radius: 5px; background: var(--app-soft); border: 1px solid var(--app-line); }
+    .prof-cover { height: 4.5rem; background: linear-gradient(120deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000)); }
+    .prof-body { padding: 0 1rem 1rem; }
+    .prof-avatar { display: flex; height: 4.25rem; width: 4.25rem; align-items: center; justify-content: center; margin-top: -2.1rem; border-radius: 9999px; border: 3px solid var(--app-soft); background: var(--accent); color: #fff; font-size: 1.6rem; font-weight: 800; }
+    .prof-name { margin: .6rem 0 0; font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; }
+    .prof-sub { margin: .1rem 0 0; font-size: .85rem; color: #8f8f8f; }
+    .prof-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; border-top: 1px solid var(--app-line); }
+    .prof-stats > div { padding: .8rem .5rem; text-align: center; }
+    .prof-stats > div + div { border-left: 1px solid var(--app-line); }
+    .prof-stats dd { margin: 0; font-size: 1.15rem; font-weight: 800; }
+    .prof-stats dt { margin-top: .1rem; font-size: .7rem; color: #8f8f8f; }
+    .prof-foot { margin: 1.25rem 0 0; text-align: center; font-size: .75rem; color: #8f8f8f; }
+    body.app-mode .prof-avatar { border-radius: 9999px !important; }
+    body.app-mode .prof-card { border-radius: 5px !important; }
+    body.app-mode #contact::before, body.app-mode #faq::before { display: block; margin: 1.4rem 0 .5rem .25rem; font-size: .78rem; font-weight: 700; letter-spacing: .02em; color: #8f8f8f; }
+    body.app-mode #contact::before { content: "Support"; }
+    body.app-mode #faq::before { content: "FAQs"; }
+    body.app-mode #contact, body.app-mode #faq { padding-top: 0 !important; }
+    body.app-mode #contact h2 { font-size: 1rem; }
+    body.app-mode #faq > h2 { display: none; }
+    body.app-mode #faq > div { border: 1px solid var(--app-line); }
+    body.app-mode #faq details + details { border-top: 1px solid var(--app-line); }
 
     /* A tablet shows the app as a phone-width column in the middle */
     @media (min-width: 640px) {
@@ -1035,17 +1061,7 @@
         </button>
 
         <div class="flex min-h-[180px] flex-col justify-end p-4 pt-12 text-white sm:min-h-[380px] sm:p-8 sm:pt-20 lg:min-h-[440px] lg:p-10">
-          <h1 class="max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl"><%= name %></h1>
-          <% if (tenant.address) { %>
-            <p class="mt-3 flex max-w-xl items-start gap-1.5 text-sm text-neutral-200 sm:text-base">
-              <svg class="mt-0.5 h-4 w-4 shrink-0 sm:mt-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-              <span class="line-clamp-1 sm:line-clamp-none"><%= tenant.address %></span>
-            </p>
-          <% } %>
-          <div class="mt-3 flex flex-wrap items-center gap-3 sm:mt-6">
-            <a href="#booking" class="hidden rounded-md bg-blue-600 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:inline-block">Book a slot</a>
-            <p class="text-sm text-neutral-100"><span class="text-neutral-300">From</span> <span class="text-lg font-bold">₹<%= Number(pricing.lowest).toLocaleString('en-IN') %></span> <span class="text-neutral-300">per hour</span></p>
-          </div>
+          <h1 class="<%= appMode ? 'sr-only' : 'max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl' %>"><%= name %></h1>
         </div>
       </div>
     </section>
@@ -1324,39 +1340,40 @@
     <!-- Profile: account, activity, preferences (My bookings lives only here) -->
     <% if (appMode) { %>
     <section data-app-tab="profile" id="profile" class="px-4 pt-5" aria-label="Profile">
-      <h2 class="app-h2">Profile</h2>
-
-      <div id="profGuest" class="app-card mt-4 <%= currentCustomer ? 'hidden' : '' %>">
-        <div class="flex items-center gap-3">
-          <span class="app-avatar"><%- icon('user', 'h-6 w-6') %></span>
-          <div class="min-w-0">
-            <p class="font-bold">Welcome to <%= name %></p>
-            <p class="text-sm text-neutral-500">Log in to see your bookings and book faster.</p>
+      <div id="profGuest" class="prof-card mt-1 <%= currentCustomer ? 'hidden' : '' %>">
+        <div class="prof-cover"></div>
+        <div class="prof-body">
+          <span class="prof-avatar"><%- icon('user', 'h-7 w-7') %></span>
+          <p class="prof-name">Welcome to <%= name %></p>
+          <p class="prof-sub">Log in to see your bookings and book faster.</p>
+          <div class="mt-4 grid grid-cols-2 gap-2">
+            <button type="button" data-auth-open="login" class="app-btn">Log in</button>
+            <button type="button" data-auth-open="register" class="app-btn app-btn--ghost">Create account</button>
           </div>
-        </div>
-        <div class="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" data-auth-open="login" class="app-btn">Log in</button>
-          <button type="button" data-auth-open="register" class="app-btn app-btn--ghost">Create account</button>
         </div>
       </div>
 
       <div id="profUser" class="<%= currentCustomer ? '' : 'hidden' %>">
-        <div class="app-card mt-4">
-          <div class="flex items-center gap-3">
-            <span id="profInitial" class="app-avatar"><%= currentCustomer ? initialOf(currentCustomer.name) : '' %></span>
-            <div class="min-w-0">
-              <p id="profName" class="truncate text-lg font-bold"><%= currentCustomer ? currentCustomer.name : '' %></p>
-              <p id="profPhone" class="truncate text-sm text-neutral-500"></p>
-              <p id="profEmail" class="truncate text-xs text-neutral-500"></p>
-            </div>
+        <div class="prof-card mt-1">
+          <div class="prof-cover"></div>
+          <div class="prof-body">
+            <span id="profInitial" class="prof-avatar"><%= currentCustomer ? initialOf(currentCustomer.name) : '' %></span>
+            <p id="profName" class="prof-name truncate"><%= currentCustomer ? currentCustomer.name : '' %></p>
+            <p id="profPhone" class="prof-sub truncate"></p>
+            <p id="profEmail" class="prof-sub truncate"></p>
           </div>
+          <dl class="prof-stats">
+            <div><dd id="profStatBookings">–</dd><dt>Bookings</dt></div>
+            <div><dd id="profStatHours">–</dd><dt>Hours booked</dt></div>
+            <div><dd id="profStatUpcoming">–</dd><dt>Upcoming</dt></div>
+          </dl>
         </div>
 
-        <p class="app-label">Your activity</p>
+        <p class="app-label">Account</p>
         <div class="app-group">
           <button type="button" class="app-row" data-proxy="historyOpen">
             <span class="app-row-ico"><%- icon('calendar', 'h-5 w-5') %></span>
-            <span class="app-row-text">My bookings<small>Booking history and cancellations</small></span>
+            <span class="app-row-text">My bookings<small>History, status and cancellations</small></span>
             <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
           </button>
           <button type="button" class="app-row" id="profNotifBtn" aria-expanded="false" aria-controls="profNotifList">
@@ -1366,29 +1383,25 @@
             <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
           </button>
           <ul id="profNotifList" class="app-notifs hidden"></ul>
+          <button type="button" class="app-row <%= currentCustomer ? '' : 'hidden' %>" id="profAccountRow" data-proxy="accountOpen">
+            <span class="app-row-ico"><%- icon('user', 'h-5 w-5') %></span>
+            <span class="app-row-text">Account settings<small>Details, deactivate or delete</small></span>
+            <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
+          </button>
         </div>
-      </div>
-
-      <p class="app-label">Saved</p>
-      <div class="app-group">
-        <button type="button" class="app-row" id="profSaveBtn" aria-pressed="false">
-          <span class="app-row-ico"><%- icon('heart', 'h-5 w-5') %></span>
-          <span class="app-row-text"><%= name %><small id="profSaveHint">Tap to save this turf on this device</small></span>
-          <span class="app-switch" aria-hidden="true"></span>
-        </button>
       </div>
 
       <p class="app-label">Preferences</p>
       <div class="app-group">
+        <button type="button" class="app-row" id="profSaveBtn" aria-pressed="false">
+          <span class="app-row-ico"><%- icon('heart', 'h-5 w-5') %></span>
+          <span class="app-row-text">Save this turf<small id="profSaveHint">Tap to save this turf on this device</small></span>
+          <span class="app-switch" aria-hidden="true"></span>
+        </button>
         <button type="button" role="switch" aria-checked="true" data-mode-toggle class="app-row">
           <span class="app-row-ico"><%- icon('moon', 'h-5 w-5') %></span>
           <span class="app-row-text">Dark mode<small>Saved on this device</small></span>
           <span class="mode-switch" aria-hidden="true"></span>
-        </button>
-        <button type="button" class="app-row" data-pricing-open>
-          <span class="app-row-ico"><%- icon('rupee', 'h-5 w-5') %></span>
-          <span class="app-row-text">Slot pricing<small>Rates by day and time</small></span>
-          <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
         </button>
         <% if (canInstall) { %>
         <button type="button" class="app-row hidden" data-install-open data-install-item>
@@ -1397,11 +1410,6 @@
           <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
         </button>
         <% } %>
-        <button type="button" class="app-row <%= currentCustomer ? '' : 'hidden' %>" id="profAccountRow" data-proxy="accountOpen">
-          <span class="app-row-ico"><%- icon('user', 'h-5 w-5') %></span>
-          <span class="app-row-text">Manage account<small>Deactivate or delete your account</small></span>
-          <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
-        </button>
       </div>
     </section>
     <% } %>
@@ -1449,8 +1457,13 @@
 
     <% if (appMode) { %>
     <section data-app-tab="profile" class="px-4 pt-6" aria-label="Policies">
-      <p class="app-label" style="margin-top:0">Policies</p>
+      <p class="app-label" style="margin-top:0">Info and policies</p>
       <div class="app-group">
+        <button type="button" class="app-row" data-pricing-open>
+          <span class="app-row-ico"><%- icon('rupee', 'h-5 w-5') %></span>
+          <span class="app-row-text">Slot pricing<small>Rates by day and time</small></span>
+          <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
+        </button>
         <a href="<%= privacyUrl %>" data-privacy-open class="app-row">
           <span class="app-row-ico"><%- icon('shield', 'h-5 w-5') %></span>
           <span class="app-row-text">Privacy policy<small>How your details are used</small></span>
@@ -1462,12 +1475,13 @@
           <span class="app-chev"><%- icon('chevronR', 'h-4 w-4') %></span>
         </button>
       </div>
-      <div id="profLogoutWrap" class="mt-4 <%= currentCustomer ? '' : 'hidden' %>">
+      <div id="profLogoutWrap" class="mt-5 <%= currentCustomer ? '' : 'hidden' %>">
         <button type="button" class="app-row app-row--danger" data-proxy="logoutBtn">
           <span class="app-row-ico"><%- icon('logout', 'h-5 w-5') %></span>
           <span class="app-row-text">Log out</span>
         </button>
       </div>
+      <p class="prof-foot">Powered by SquareTurf</p>
     </section>
     <% } %>
 
@@ -2321,7 +2335,11 @@
           const data = await fetchBookings(!!force);
           notifAt = Date.now();
           const rows = data.bookings.slice(0, 10);
-          const active = rows.filter((b) => b.status === 'pending' || b.status === 'confirmed').length;
+          const active = data.bookings.filter((b) => b.status === 'pending' || b.status === 'confirmed').length;
+          const stat = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = String(value); };
+          stat('profStatBookings', (data.totals && data.totals.bookings) != null ? data.totals.bookings : data.bookings.length);
+          stat('profStatHours', (data.totals && data.totals.hours) != null ? data.totals.hours : data.bookings.reduce((sum, b) => sum + (Number(b.hours) || 0), 0));
+          stat('profStatUpcoming', active);
           el.profNotifCount.textContent = String(active);
           el.profNotifCount.classList.toggle('hidden', !active);
           el.profNotifHint.textContent = rows.length ? (active ? plural(active, 'active booking') : 'No active bookings') : 'Updates on your bookings';
