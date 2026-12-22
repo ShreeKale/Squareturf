@@ -653,14 +653,9 @@
     .app-price { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #000)); border: 0; color: #fff; }
     .app-price .text-2xl { color: #fff; }
     .app-price button { background: #fff; color: #111; }
-    /* Book a slot: the one thing on Home we want people to tap */
-    .app-price .app-cta { position: relative; flex: none; display: inline-flex; align-items: center; gap: .6rem; border: 0; background: #fff; color: color-mix(in srgb, var(--accent) 78%, #000); font-size: 1.05rem; font-weight: 700; line-height: 1; white-space: nowrap; padding: 1rem 1.25rem 1rem 1.5rem; cursor: pointer; box-shadow: 0 8px 20px -6px rgba(0,0,0,.45); animation: ctaPulse 2.6s ease-out infinite; transition: transform .15s; }
-    .app-price .app-cta svg { width: 1.1rem; height: 1.1rem; animation: ctaNudge 1.8s ease-in-out infinite; }
-    .app-price .app-cta:active { transform: scale(.97); }
+    /* Book a slot: plain white button on the price card */
+    .app-price .app-cta { flex: none; border: 0; background: #fff; color: color-mix(in srgb, var(--accent) 78%, #000); font-size: .9rem; font-weight: 600; line-height: 1; white-space: nowrap; padding: .7rem 1.2rem; cursor: pointer; }
     .app-price .app-cta:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-    @keyframes ctaPulse { 0% { box-shadow: 0 8px 20px -6px rgba(0,0,0,.45), 0 0 0 0 rgba(255,255,255,.6); } 70%, 100% { box-shadow: 0 8px 20px -6px rgba(0,0,0,.45), 0 0 0 14px rgba(255,255,255,0); } }
-    @keyframes ctaNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
-    @media (prefers-reduced-motion: reduce) { .app-price .app-cta, .app-price .app-cta svg { animation: none; } }
 
     /* Shared bits */
     .app-h2 { margin: 0; font-size: 1.15rem; font-weight: 600; letter-spacing: -.01em; }
@@ -1155,10 +1150,7 @@
           <p class="text-[11px] opacity-80">Starts from</p>
           <p class="text-lg font-bold leading-tight"><%= rupees(pricing.lowest || price) %><span class="ml-1 text-xs font-medium opacity-80">/ hour</span></p>
         </div>
-        <button type="button" class="app-cta" data-app-go="book">
-          <span>Book a slot</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </button>
+        <button type="button" class="app-cta" data-app-go="book">Book a slot</button>
       </div>
       <div class="app-tiles">
         <button type="button" data-app-go="book" class="app-tile"><span class="app-tile-icon"><%- icon('calendar', 'h-5 w-5') %></span>Slots</button>
