@@ -82,6 +82,16 @@
   };
   const icon = (key, cls = 'h-5 w-5') =>
     `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]}</svg>`;
+  /* Reminder under the hero: the logged-in customer's next booking (filled in by the page script) */
+  const reminderCard = `<div class="reminder-card">
+      <span class="reminder-ico">${icon('bell', 'h-5 w-5')}</span>
+      <div class="min-w-0 flex-1">
+        <p id="reminderTitle" class="reminder-title"></p>
+        <p id="reminderText" class="reminder-text"></p>
+      </div>
+      <button type="button" id="reminderView" class="reminder-view">View</button>
+      <button type="button" id="reminderClose" class="reminder-close" aria-label="Dismiss">${icon('close', 'h-4 w-4')}</button>
+    </div>`;
 
   /* Hero slideshow: the venue's own photos if it has any, otherwise 5 real turf photos from the web.
      To use your own images instead, replace these URLs with e.g. '/images/turf/turf-1.jpg' */
@@ -477,6 +487,14 @@
     html:not([data-mode="dark"]) body.bg-neutral-100 { background: #ffffff; }
 
     /* Date strip scrolls sideways without a visible scrollbar */
+    .reminder-card { display: flex; align-items: center; gap: .75rem; border-radius: .75rem; padding: .75rem .9rem; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); color: #171717; }
+    .reminder-ico { display: flex; height: 2.4rem; width: 2.4rem; flex: none; align-items: center; justify-content: center; border-radius: .6rem; background: var(--accent); color: #fff; }
+    .reminder-title { margin: 0; font-size: .92rem; font-weight: 700; line-height: 1.25; }
+    .reminder-text { margin: .1rem 0 0; font-size: .8rem; line-height: 1.3; opacity: .8; }
+    .reminder-view { flex: none; border: 0; border-radius: .5rem; padding: .5rem .85rem; background: var(--accent); color: #fff; font-size: .82rem; font-weight: 700; }
+    .reminder-close { display: flex; height: 2rem; width: 2rem; flex: none; align-items: center; justify-content: center; border: 0; border-radius: .5rem; background: transparent; color: inherit; opacity: .6; }
+    .reminder-close:hover { opacity: 1; }
+    html[data-mode="dark"] .reminder-card { background: color-mix(in srgb, var(--accent) 18%, #141414); color: #f5f5f5; }
     .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
   </style>
@@ -702,11 +720,10 @@
     body.app-mode .app-facts-sec dt { display: block; font-size: .72rem; }
     body.app-mode .app-facts-sec dd { margin: .1rem 0 0; font-size: .95rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    /* ---- Shortcuts: round icons with a story ring ---- */
-    body.app-mode .app-tile-icon { position: relative; height: 4rem; width: 4rem; background: linear-gradient(45deg, var(--accent-text, var(--accent)), var(--accent), color-mix(in srgb, var(--accent) 55%, #a855f7)) !important; box-shadow: none !important; border-radius: 9999px !important; }
-    body.app-mode .app-tile-icon::before { content: ""; position: absolute; inset: 3px; border-radius: 9999px; background: var(--app-bg, #fff); }
-    body.app-mode .app-tile-icon::after { content: ""; position: absolute; inset: 6px; border-radius: 9999px; background: var(--accent-soft); }
-    body.app-mode .app-tile-icon svg { position: relative; z-index: 1; }
+    /* ---- Shortcuts: plain square icon buttons, no border ---- */
+    body.app-mode .app-tile-icon { position: relative; height: 3.75rem; width: 3.75rem; background: var(--accent-soft) !important; box-shadow: none !important; border: 0; border-radius: 5px !important; }
+    body.app-mode .app-tile-icon::before, body.app-mode .app-tile-icon::after { content: none; }
+    body.app-mode .app-tile-icon svg { position: relative; z-index: 1; height: 1.5rem; width: 1.5rem; }
     body.app-mode .app-tile:active .app-tile-icon { transform: scale(.94); }
     body.app-mode .app-tile-icon { transition: transform .15s; }
 
@@ -719,7 +736,8 @@
     body.app-mode #ratingSummary, body.app-mode #reviewList > li, body.app-mode #contact > div, body.app-mode #faq > div,
     body.app-mode .app-count, body.app-mode .app-chips li { border-radius: 5px !important; }
     body.app-mode .app-facts-sec { border-radius: 5px 5px 0 0 !important; }
-    body.app-mode .app-facts-sec dl > div { border-radius: 5px !important; }
+    body.app-mode .app-facts-sec dl > div, body.app-mode .reminder-card, body.app-mode .reminder-ico, body.app-mode .reminder-view, body.app-mode .reminder-close { border-radius: 5px !important; }
+    body.app-mode .app-facts-sec #reminder { padding: 0 1rem .75rem; }
     body.app-mode #guestBtn, body.app-mode #userBtn, body.app-mode #userInitial { border-radius: 9999px !important; }   /* the profile icon stays round */
     body.app-mode .social { border-radius: 5px !important; }
 
@@ -1032,8 +1050,13 @@
       </div>
     </section>
 
+    <% if (!appMode) { %>
+    <section id="reminder" class="mx-auto hidden max-w-6xl px-4 pt-4 sm:px-5 lg:px-8" aria-label="Booking reminder"><%- reminderCard %></section>
+    <% } %>
+
     <!-- Venue facts -->
     <section data-app-tab="home" class="mx-auto max-w-6xl px-4 pt-4 sm:px-5 lg:px-8<%= appMode ? ' app-facts-sec' : '' %>" aria-label="Quick facts">
+      <% if (appMode) { %><div id="reminder" class="hidden pb-3" aria-label="Booking reminder"><%- reminderCard %></div><% } %>
       <dl class="grid grid-cols-2 overflow-hidden rounded-xl border border-neutral-200 bg-white sm:rounded-2xl lg:grid-cols-4">
         <% facts.forEach(([key, label, value], i) => { %>
           <div class="min-w-0 border-neutral-200 px-4 py-3.5 sm:px-5 sm:py-4 <%= i % 2 === 1 ? 'border-l' : '' %> <%= i > 1 ? 'border-t lg:border-t-0' : '' %> <%= i > 0 ? 'lg:border-l' : '' %> <%= i === facts.length - 1 && facts.length % 2 === 1 ? 'col-span-2 lg:col-span-1' : '' %>">
@@ -2158,6 +2181,8 @@
 
         el.guestMenu.classList.toggle('hidden', loggedIn);
         el.userMenu.classList.toggle('hidden', !loggedIn);
+        if (!loggedIn) { bookingsData = null; reminderAt = 0; hideReminder(); }
+        else loadReminder(false);
         if (el.profGuest) {                       /* the Profile tab of the App template */
           el.profGuest.classList.toggle('hidden', loggedIn);
           el.profUser.classList.toggle('hidden', !loggedIn);
@@ -2191,6 +2216,93 @@
       }
 
 
+
+      /* ---------- One shared read of the customer's bookings (notifications and the reminder both use it) ---------- */
+      var bookingsPromise = null;
+      var bookingsData = null;
+      var bookingsAt = 0;
+      function fetchBookings(force) {
+        if (!force && bookingsData && Date.now() - bookingsAt < 5000) return Promise.resolve(bookingsData);
+        if (bookingsPromise) return bookingsPromise;
+        bookingsPromise = api('/bookings')
+          .then((data) => { bookingsData = data; bookingsAt = Date.now(); return data; })
+          .finally(() => { bookingsPromise = null; });
+        return bookingsPromise;
+      }
+
+      /* ---------- Reminder under the hero ---------- */
+      function atTime(dateStr, timeStr) {
+        const d = String(dateStr).split('-').map(Number);
+        const t = String(timeStr).split(':').map(Number);
+        return new Date(d[0], d[1] - 1, d[2], t[0] || 0, t[1] || 0);   /* 24:00 rolls over to the next day */
+      }
+      var reminderBusy = false;
+      var reminderAt = 0;
+      var REMINDER_KEY = 'stReminderOff';
+      function hideReminder() { const box = document.getElementById('reminder'); if (box) box.classList.add('hidden'); }
+      async function loadReminder(force) {
+        const box = document.getElementById('reminder');
+        if (!box) return;
+        if (!customer) { box.classList.add('hidden'); return; }
+        if (reminderBusy) return;
+        if (!force && Date.now() - reminderAt < 20000) return;
+        reminderBusy = true;
+        try {
+          const data = await fetchBookings(!!force);
+          reminderAt = Date.now();
+          const now = new Date();
+          const upcoming = data.bookings
+            .filter((b) => (b.status === 'pending' || b.status === 'confirmed'))
+            .map((b) => {
+              const start = atTime(b.date, b.startTime);
+              let end = atTime(b.date, b.endTime);
+              if (end <= start) end = new Date(end.getTime() + 86400000);
+              return { b, start, end };
+            })
+            .filter((x) => x.end > now)
+            .sort((a, c) => a.start - c.start);
+          if (!upcoming.length) { box.classList.add('hidden'); return; }
+
+          const first = upcoming[0];
+          const b = first.b;
+          let when;
+          const minutes = Math.round((first.start - now) / 60000);
+          if (first.start <= now) when = 'Playing now';
+          else if (minutes < 60) when = `Starts in ${minutes} min`;
+          else if (minutes < 360) when = `Starts in ${Math.round(minutes / 60)} hr`;
+          else {
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const days = Math.round((new Date(first.start.getFullYear(), first.start.getMonth(), first.start.getDate()) - today) / 86400000);
+            when = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : formatDate(b.date);
+          }
+          const confirmed = b.status === 'confirmed';
+          document.getElementById('reminderTitle').textContent = (confirmed ? 'Booking confirmed' : 'Booking request sent') + ' · ' + when;
+          document.getElementById('reminderText').textContent =
+            `${formatDate(b.date)} · ${formatTime(b.startTime)} – ${formatTime(b.endTime)}` +
+            (confirmed ? '' : ' · Waiting for the turf to confirm') +
+            (upcoming.length > 1 ? ` · +${upcoming.length - 1} more` : '');
+
+          const key = (b.bookingCode || (b.ids && b.ids.join(',')) || b.date + b.startTime) + ':' + b.status;
+          let off = '';
+          try { off = sessionStorage.getItem(REMINDER_KEY) || ''; } catch (_) {}
+          box.dataset.key = key;
+          box.classList.toggle('hidden', off === key);
+        } catch (_) { /* no reminder if the bookings cannot be read right now */ } finally { reminderBusy = false; }
+      }
+      (function () {
+        const view = document.getElementById('reminderView');
+        const close = document.getElementById('reminderClose');
+        if (!view) return;
+        view.addEventListener('click', () => { if (el.historyOpen) el.historyOpen.click(); });
+        close.addEventListener('click', () => {
+          const box = document.getElementById('reminder');
+          try { sessionStorage.setItem(REMINDER_KEY, box.dataset.key || ''); } catch (_) {}
+          box.classList.add('hidden');
+        });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) loadReminder(false); });
+        document.addEventListener('st:booked', () => { bookingsData = null; reminderAt = 0; notifAt = 0; loadReminder(true); });
+      })();
+
       /* ---------- Profile tab: booking updates (built from the customer's own bookings) ---------- */
       const NOTIF_TEXT = {
         pending: 'Request sent. Waiting for the turf to confirm',
@@ -2206,7 +2318,7 @@
         if (!force && Date.now() - notifAt < 20000) return;
         notifBusy = true;
         try {
-          const data = await api('/bookings');
+          const data = await fetchBookings(!!force);
           notifAt = Date.now();
           const rows = data.bookings.slice(0, 10);
           const active = rows.filter((b) => b.status === 'pending' || b.status === 'confirmed').length;
@@ -2533,6 +2645,7 @@
             try {
               await api('/bookings/cancel', { method: 'POST', body: { ids: booking.ids } });
               await openHistory(); // reload the list: this booking now shows as Cancelled
+              bookingsData = null; reminderAt = 0; notifAt = 0; loadReminder(true);
             } catch (error) {
               message.textContent = error.message;
               message.classList.remove('hidden');
@@ -3259,6 +3372,7 @@
           el.modal.classList.remove('hidden'); // make sure the confirmation is on screen
           document.body.classList.add('overflow-hidden');
           el.error.classList.add('hidden');
+          document.dispatchEvent(new CustomEvent('st:booked'));   // the reminder under the hero picks this up
         } catch (error) {
           failure = error.message || 'Something went wrong.';
         } finally {
