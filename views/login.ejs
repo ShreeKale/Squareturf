@@ -12,6 +12,13 @@
     <h1 class="text-3xl font-extrabold tracking-tight text-neutral-900">Welcome back</h1>
     <p class="mt-2 text-neutral-600">Log in to manage your turf.</p>
 
+    <% if (typeof notice !== 'undefined' && notice) { %>
+      <div role="status" class="mt-6 flex items-start gap-2.5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+        <i data-lucide="circle-check" class="mt-0.5 h-4 w-4 shrink-0"></i>
+        <span><%= notice %></span>
+      </div>
+    <% } %>
+
     <% if (error) { %>
       <div role="alert" class="mt-6 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
         <i data-lucide="circle-alert" class="mt-0.5 h-4 w-4 shrink-0"></i>
@@ -27,7 +34,10 @@
       </label>
 
       <div>
-        <label for="password" class="<%= labelCls %>">Password</label>
+        <div class="flex items-center justify-between">
+          <label for="password" class="<%= labelCls %>">Password</label>
+          <a href="/forgot-password" class="text-sm font-medium text-blue-600 hover:underline">Forgot password?</a>
+        </div>
         <div class="relative">
           <input id="password" type="password" name="password" required autocomplete="current-password"
                  placeholder="Enter your password" class="<%= inputCls %> pr-16">
@@ -42,7 +52,11 @@
               class="w-full rounded-lg bg-neutral-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-neutral-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
         Log in
       </button>
-      <p class="text-center text-xs text-neutral-500">By logging in you agree to our <a href="/privacy" target="_blank" rel="noopener" class="font-semibold underline hover:text-blue-700">Privacy policy</a>.</p>
+
+      <p class="text-center text-xs text-neutral-500">
+        By logging in you agree to our
+        <a href="/privacy" target="_blank" rel="noopener" class="font-medium text-neutral-700 underline hover:text-neutral-900">Privacy policy</a>.
+      </p>
     </form>
   </div>
 

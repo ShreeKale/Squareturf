@@ -57,6 +57,7 @@ const reviewsRouter = require('./routes/reviews');
 const { istNow, slotEnded, settleBookingStatuses } = require('./utils/bookingStatus');
 const chatButtonRouter = require('./routes/chatButton');
 const templateRouter = require('./routes/template');
+const passwordResetRouter = require('./routes/passwordReset');
 
 const app = express();
 
@@ -995,7 +996,8 @@ app.post(
 );
 
 app.get('/login', (req, res) => {
-  res.render('login', { title: 'Login', error: null });
+  const notice = req.query.reset === '1' ? 'Your password was changed. Log in with your new password.' : null;
+  res.render('login', { title: 'Login', error: null, notice });
 });
 
 app.post(
@@ -1088,6 +1090,7 @@ app.use('/dashboard/hero', heroRouter);
 app.use('/dashboard/reviews', reviewsRouter);
 app.use('/dashboard/chat-button', chatButtonRouter);
 app.use('/dashboard/template', templateRouter);
+app.use(passwordResetRouter);
 
 /* =========================================================
    BOOKING EMAIL BUTTONS (Confirm / Paid / Cancel / Unpaid)
