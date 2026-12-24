@@ -1,0 +1,250 @@
+<%- include('partials/head', { title }) %>
+
+<%
+  const labelCls = 'block text-sm font-medium text-neutral-700';
+  const inputCls = 'mt-1.5 block w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
+  const money = (value) => '₹' + (Number(value) || 0).toLocaleString('en-IN');
+  const fmtDate = (date) => date ? new Date(date + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—';
+  const ago = (days) => days === null ? '' : days === 0 ? 'Today' : days === 1 ? 'Yesterday' : days + ' days ago';
+  const initial = (name) => String(name || '?').trim().charAt(0).toUpperCase() || '?';
+  const badge = 'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset';
+  const badges = (c) => {
+    const list = [];
+    if (c.frequent) list.push(['Frequent', 'bg-amber-50 text-amber-700 ring-amber-600/20']);
+    if (c.isNew) list.push(['New', 'bg-green-50 text-green-700 ring-green-600/20']);
+    if (c.inactive) list.push(['Inactive', 'bg-neutral-100 text-neutral-600 ring-neutral-500/20']);
+    if (!c.registered) list.push(['Guest', 'bg-white text-neutral-500 ring-neutral-300']);
+    if (!c.active) list.push(['Deactivated', 'bg-red-50 text-red-700 ring-red-600/20']);
+    return list;
+  };
+  const cards = [
+    ['Customers', stats.total, 'Everyone who has booked or registered'],
+    ['Frequent', stats.frequent, limits.FREQUENT_AT + '+ bookings'],
+    ['New', stats.isNew, 'First booking in the last ' + limits.NEW_DAYS + ' days'],
+    ['Active', stats.activeRecent, 'Booked in the last ' + limits.NEW_DAYS + ' days']
+  ];
+%>
+
+<div class="mb-6 sm:mb-8">
+  <h1 class="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">Customers</h1>
+  <p class="mt-1 text-neutral-600">Contact details, booking history and who books most often.</p>
+</div>
+
+<!-- Numbers -->
+<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <% cards.forEach(([label, value, hint]) => { %>
+    <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-neutral-200">
+      <p class="text-sm font-medium text-neutral-500"><%= label %></p>
+      <p class="mt-1 text-2xl font-extrabold tracking-tight text-neutral-900"><%= value %></p>
+      <p class="mt-0.5 text-xs text-neutral-500"><%= hint %></p>
+    </div>
+  <% }) %>
+</div>
+
+<% if (top.length) { %>
+<!-- Frequent customers -->
+<section class="mt-6 rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200" aria-label="Top customers">
+  <div class="border-b border-neutral-200 px-4 py-3.5 sm:px-6">
+    <h2 class="text-base font-bold text-neutral-900">Top customers</h2>
+    <p class="text-sm text-neutral-500">Your most frequent customers by number of bookings.</p>
+  </div>
+  <ol class="divide-y divide-neutral-100">
+    <% top.forEach((c, i) => { %>
+      <li>
+        <a href="/dashboard/customers/<%= c.key %>" class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-neutral-50 sm:px-6">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-50 text-xs font-bold text-amber-700"><%= i + 1 %></span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-semibold text-neutral-900"><%= c.name %></span>
+            <span class="block truncate text-xs text-neutral-500"><%= c.phone %></span>
+          </span>
+          <span class="text-right">
+            <span class="block text-sm font-semibold text-neutral-900"><%= c.bookings %> bookings</span>
+            <span class="block text-xs text-neutral-500"><%= money(c.value) %></span>
+          </span>
+        </a>
+      </li>
+    <% }) %>
+  </ol>
+</section>
+<% } %>
+
+<!-- All customers -->
+<section class="mt-6 rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200" aria-label="Customer list">
+
+  <form id="filters" class="border-b border-neutral-200 px-4 py-4 sm:px-6" onsubmit="return false" aria-label="Find customers">
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <label class="col-span-2">
+        <span class="sr-only">Search</span>
+        <input id="fSearch" type="search" placeholder="Search name, phone or email" autocomplete="off" class="<%= inputCls %> !mt-0">
+      </label>
+      <label class="text-xs font-medium text-neutral-600">Show
+        <select id="fShow" data-st-select data-st-title="Show" class="<%= inputCls %> !mt-1">
+          <option value="">All customers</option>
+          <option value="frequent">Frequent</option>
+          <option value="new">New</option>
+          <option value="inactive">Inactive</option>
+          <option value="registered">With account</option>
+          <option value="guest">Guests</option>
+        </select>
+      </label>
+      <label class="text-xs font-medium text-neutral-600">Sort by
+        <select id="fSort" data-st-select data-st-title="Sort by" class="<%= inputCls %> !mt-1">
+          <option value="recent">Latest booking</option>
+          <option value="bookings">Most bookings</option>
+          <option value="value">Highest spend</option>
+          <option value="name">Name A to Z</option>
+        </select>
+      </label>
+    </div>
+    <div class="mt-3 flex items-center justify-between gap-3 text-sm">
+      <p id="fCount" class="text-neutral-600" aria-live="polite"></p>
+      <button id="fClear" type="button" class="hidden font-semibold text-blue-600 hover:underline">Clear filters</button>
+    </div>
+  </form>
+
+  <% if (!customers.length) { %>
+    <div class="px-6 py-14 text-center">
+      <p class="text-base font-semibold text-neutral-900">No customers yet</p>
+      <p class="mx-auto mt-1 max-w-sm text-sm text-neutral-500">Customers show up here after their first booking or when they create an account on your website.</p>
+    </div>
+  <% } else { %>
+
+  <!-- Phones: one card per customer -->
+  <ul id="listCards" class="divide-y divide-neutral-100 md:hidden">
+    <% customers.forEach((c) => { %>
+      <li data-row data-name="<%= c.name.toLowerCase() %>" data-phone="<%= c.phone %>" data-email="<%= (c.email || '').toLowerCase() %>"
+          data-frequent="<%= c.frequent ? 1 : 0 %>" data-new="<%= c.isNew ? 1 : 0 %>" data-inactive="<%= c.inactive ? 1 : 0 %>" data-registered="<%= c.registered ? 1 : 0 %>"
+          data-bookings="<%= c.bookings %>" data-value="<%= c.value %>" data-last="<%= c.last || '' %>">
+        <a href="/dashboard/customers/<%= c.key %>" class="block px-4 py-3.5 transition-colors hover:bg-neutral-50">
+          <div class="flex items-start gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-blue-700"><%= initial(c.name) %></span>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-semibold text-neutral-900"><%= c.name %></p>
+              <p class="truncate text-xs text-neutral-500"><%= c.phone %><%= c.email ? ' · ' + c.email : '' %></p>
+              <div class="mt-1.5 flex flex-wrap gap-1.5">
+                <% badges(c).forEach(([label, cls]) => { %><span class="<%= badge %> <%= cls %>"><%= label %></span><% }) %>
+              </div>
+            </div>
+          </div>
+          <dl class="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-neutral-50 px-3 py-2 text-center">
+            <div><dd class="text-sm font-semibold text-neutral-900"><%= c.bookings %></dd><dt class="text-[11px] text-neutral-500">Bookings</dt></div>
+            <div><dd class="text-sm font-semibold text-neutral-900"><%= money(c.value) %></dd><dt class="text-[11px] text-neutral-500">Total value</dt></div>
+            <div><dd class="text-sm font-semibold text-neutral-900"><%= c.last ? ago(c.daysSince) : '—' %></dd><dt class="text-[11px] text-neutral-500">Last booking</dt></div>
+          </dl>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
+
+  <!-- Tablets and computers: table -->
+  <div class="hidden overflow-x-auto md:block">
+    <table class="min-w-full text-left text-sm">
+      <thead class="border-b border-neutral-200 bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+        <tr>
+          <th scope="col" class="px-6 py-3">Customer</th>
+          <th scope="col" class="px-3 py-3">Contact</th>
+          <th scope="col" class="px-3 py-3 text-right">Bookings</th>
+          <th scope="col" class="px-3 py-3 text-right">Hours</th>
+          <th scope="col" class="px-3 py-3 text-right">Total value</th>
+          <th scope="col" class="px-6 py-3">Last booking</th>
+        </tr>
+      </thead>
+      <tbody id="listRows" class="divide-y divide-neutral-100">
+        <% customers.forEach((c) => { %>
+          <tr data-row data-href="/dashboard/customers/<%= c.key %>" data-name="<%= c.name.toLowerCase() %>" data-phone="<%= c.phone %>" data-email="<%= (c.email || '').toLowerCase() %>"
+              data-frequent="<%= c.frequent ? 1 : 0 %>" data-new="<%= c.isNew ? 1 : 0 %>" data-inactive="<%= c.inactive ? 1 : 0 %>" data-registered="<%= c.registered ? 1 : 0 %>"
+              data-bookings="<%= c.bookings %>" data-value="<%= c.value %>" data-last="<%= c.last || '' %>" class="cursor-pointer transition-colors hover:bg-neutral-50">
+            <td class="px-6 py-3">
+              <a href="/dashboard/customers/<%= c.key %>" class="flex items-center gap-3">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-blue-700"><%= initial(c.name) %></span>
+                <span class="min-w-0">
+                  <span class="block max-w-[14rem] truncate font-semibold text-neutral-900"><%= c.name %></span>
+                  <span class="mt-0.5 flex flex-wrap gap-1.5">
+                    <% badges(c).forEach(([label, cls]) => { %><span class="<%= badge %> <%= cls %>"><%= label %></span><% }) %>
+                  </span>
+                </span>
+              </a>
+            </td>
+            <td class="px-3 py-3 text-neutral-600">
+              <span class="block"><%= c.phone %></span>
+              <span class="block max-w-[14rem] truncate text-xs text-neutral-500"><%= c.email || 'No email' %></span>
+            </td>
+            <td class="px-3 py-3 text-right font-semibold text-neutral-900"><%= c.bookings %><% if (c.pending) { %><span class="block text-xs font-normal text-amber-700"><%= c.pending %> pending</span><% } %></td>
+            <td class="px-3 py-3 text-right text-neutral-700"><%= c.hours %></td>
+            <td class="px-3 py-3 text-right font-semibold text-neutral-900"><%= money(c.value) %></td>
+            <td class="px-6 py-3 text-neutral-700"><%= fmtDate(c.last) %><span class="block text-xs text-neutral-500"><%= ago(c.daysSince) %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <p id="fEmpty" class="hidden px-6 py-12 text-center text-sm text-neutral-500">No customers match these filters.</p>
+  <% } %>
+</section>
+
+<script>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const rows = [...document.querySelectorAll('[data-row]')];
+    if (!rows.length) return;
+
+    const search = $('fSearch'), show = $('fShow'), sort = $('fSort'), count = $('fCount'), clear = $('fClear'), empty = $('fEmpty');
+    const containers = [$('listCards'), $('listRows')].filter(Boolean);
+    const total = rows.length / containers.length;
+
+    const matchesShow = (r, value) => ({
+      frequent: r.dataset.frequent === '1', new: r.dataset.new === '1', inactive: r.dataset.inactive === '1',
+      registered: r.dataset.registered === '1', guest: r.dataset.registered !== '1'
+    }[value]);
+
+    const compare = {
+      recent: (a, b) => (b.dataset.last || '').localeCompare(a.dataset.last || '') || a.dataset.name.localeCompare(b.dataset.name),
+      bookings: (a, b) => b.dataset.bookings - a.dataset.bookings || b.dataset.value - a.dataset.value,
+      value: (a, b) => b.dataset.value - a.dataset.value || b.dataset.bookings - a.dataset.bookings,
+      name: (a, b) => a.dataset.name.localeCompare(b.dataset.name)
+    };
+
+    function apply() {
+      const q = search.value.trim().toLowerCase();
+      const qDigits = q.replace(/\D/g, '');
+      let shown = 0;
+
+      rows.forEach((r) => {
+        const ok =
+          (!q || r.dataset.name.includes(q) || r.dataset.email.includes(q) || (qDigits && r.dataset.phone.includes(qDigits))) &&
+          (!show.value || matchesShow(r, show.value));
+        r.hidden = !ok;
+        if (ok) shown += 1;
+      });
+
+      containers.forEach((box) => {
+        [...box.children].sort(compare[sort.value]).forEach((row) => box.appendChild(row));
+      });
+
+      shown /= containers.length;
+      const active = Boolean(q || show.value);
+      count.textContent = active ? `Showing ${shown} of ${total}` : `${total} ${total === 1 ? 'customer' : 'customers'}`;
+      clear.classList.toggle('hidden', !active);
+      empty.classList.toggle('hidden', shown > 0);
+    }
+
+    search.addEventListener('input', apply);
+    show.addEventListener('change', apply);
+    sort.addEventListener('change', apply);
+    clear.addEventListener('click', () => {
+      search.value = ''; show.value = '';
+      [show].forEach((s) => s._stSync && s._stSync());
+      apply();
+    });
+
+    /* A whole table row opens the customer */
+    document.querySelectorAll('tr[data-href]').forEach((tr) => {
+      tr.addEventListener('click', (event) => { if (!event.target.closest('a')) location.href = tr.dataset.href; });
+    });
+
+    apply();
+  })();
+</script>
+
+<%- include('partials/foot') %>

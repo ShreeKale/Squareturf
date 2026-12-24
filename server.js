@@ -58,6 +58,7 @@ const { istNow, slotEnded, settleBookingStatuses } = require('./utils/bookingSta
 const chatButtonRouter = require('./routes/chatButton');
 const templateRouter = require('./routes/template');
 const passwordResetRouter = require('./routes/passwordReset');
+const customersRouter = require('./routes/customers');
 
 const app = express();
 
@@ -1090,6 +1091,7 @@ app.use('/dashboard/hero', heroRouter);
 app.use('/dashboard/reviews', reviewsRouter);
 app.use('/dashboard/chat-button', chatButtonRouter);
 app.use('/dashboard/template', templateRouter);
+app.use('/dashboard/customers', customersRouter);
 app.use(passwordResetRouter);
 
 /* =========================================================
