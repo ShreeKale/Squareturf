@@ -1,0 +1,84 @@
+<%- include('partials/head', { title }) %>
+
+<%
+  const inputCls = 'mt-1 block w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
+  const dayKey = (d) => new Date(d).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const clock = (d) => new Date(d).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true });
+  const tone = (a) => /^denied/.test(a) ? 'bg-red-500' : /cancel|remove/.test(a) ? 'bg-amber-500' : /^(login|account)/.test(a) ? 'bg-neutral-400' : /paid|unpaid/.test(a) ? 'bg-green-500' : 'bg-blue-500';
+  const initial = (name) => String(name || '?').trim().charAt(0).toUpperCase() || '?';
+  let lastDay = '';
+  const q = (extra) => {
+    const p = new URLSearchParams();
+    if (filters.staff) p.set('staff', filters.staff);
+    if (filters.type) p.set('type', filters.type);
+    p.set('days', String(filters.days));
+    Object.entries(extra || {}).forEach(([k, v]) => p.set(k, v));
+    return '/dashboard/staff/activity?' + p.toString();
+  };
+%>
+
+<div class="mb-6 sm:mb-8">
+  <h1 class="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">Staff</h1>
+  <p class="mt-1 text-neutral-600">A record of what your team does: logins, bookings, payments and blocked slots.</p>
+</div>
+
+<%- include('partials/staff-tabs', { current: 'activity' }) %>
+
+<form method="get" action="/dashboard/staff/activity" class="mb-5 grid gap-3 sm:grid-cols-3">
+  <div>
+    <label for="fStaff" class="block text-sm font-medium text-neutral-700">Staff member</label>
+    <select id="fStaff" name="staff" data-st-select data-st-title="Staff member" onchange="this.form.submit()" class="<%= inputCls %>">
+      <option value="">Everyone</option>
+      <% members.forEach((m) => { %><option value="<%= m._id %>" <%= filters.staff === String(m._id) ? 'selected' : '' %>><%= m.name %></option><% }) %>
+    </select>
+  </div>
+  <div>
+    <label for="fType" class="block text-sm font-medium text-neutral-700">What they did</label>
+    <select id="fType" name="type" data-st-select data-st-title="What they did" onchange="this.form.submit()" class="<%= inputCls %>">
+      <% [['', 'Everything'], ['bookings', 'Bookings'], ['payments', 'Payments'], ['blocks', 'Blocked slots'], ['logins', 'Logins and account'], ['denied', 'Blocked attempts']].forEach(([v, l]) => { %>
+        <option value="<%= v %>" <%= filters.type === v ? 'selected' : '' %>><%= l %></option>
+      <% }) %>
+    </select>
+  </div>
+  <div>
+    <label for="fDays" class="block text-sm font-medium text-neutral-700">Period</label>
+    <select id="fDays" name="days" data-st-select data-st-title="Period" onchange="this.form.submit()" class="<%= inputCls %>">
+      <% [[1, 'Last 24 hours'], [7, 'Last 7 days'], [30, 'Last 30 days'], [0, 'All time']].forEach(([v, l]) => { %>
+        <option value="<%= v %>" <%= Number(filters.days) === v ? 'selected' : '' %>><%= l %></option>
+      <% }) %>
+    </select>
+  </div>
+  <noscript><button type="submit" class="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white">Apply</button></noscript>
+</form>
+
+<% if (!entries.length) { %>
+  <div class="rounded-xl bg-white px-6 py-12 text-center shadow-sm ring-1 ring-neutral-200">
+    <p class="text-base font-semibold text-neutral-900">No activity found</p>
+    <p class="mt-1 text-sm text-neutral-500">Nothing matches these filters. Try a longer period or choose Everyone.</p>
+    <a href="/dashboard/staff/activity?days=0" class="mt-4 inline-flex text-sm font-semibold text-blue-700 hover:underline">Show all time</a>
+  </div>
+<% } else { %>
+  <div class="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-neutral-200">
+    <% entries.forEach((e) => { const day = dayKey(e.createdAt); %>
+      <% if (day !== lastDay) { lastDay = day; %>
+        <h2 class="border-b border-t border-neutral-100 bg-neutral-50 px-4 py-2 text-xs font-semibold text-neutral-500 first:border-t-0 sm:px-5"><%= day %></h2>
+      <% } %>
+      <div class="flex items-start gap-3 border-b border-neutral-100 px-4 py-3.5 last:border-b-0 sm:px-5">
+        <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full <%= tone(e.action) %>" aria-hidden="true"></span>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-semibold text-neutral-900"><%= e.label %></p>
+          <% if (e.detail) { %><p class="mt-0.5 break-words text-sm text-neutral-600"><%= e.detail %></p><% } %>
+          <p class="mt-0.5 text-xs text-neutral-500"><%= e.staffName || 'Removed staff member' %></p>
+        </div>
+        <time datetime="<%= new Date(e.createdAt).toISOString() %>" class="shrink-0 pt-0.5 text-xs text-neutral-500"><%= clock(e.createdAt) %></time>
+      </div>
+    <% }) %>
+  </div>
+  <% if (nextBefore) { %>
+    <div class="mt-5 text-center">
+      <a href="<%= q({ before: nextBefore }) %>" class="inline-flex rounded-lg border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-800 hover:bg-neutral-50">Show older</a>
+    </div>
+  <% } %>
+<% } %>
+
+<%- include('partials/foot') %>

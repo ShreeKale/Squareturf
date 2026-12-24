@@ -1,0 +1,7 @@
+<%# Team / Activity tabs shared by the two staff pages. Pass "current" as 'team' or 'activity'. %>
+<nav class="mb-6 flex gap-1 border-b border-neutral-200" aria-label="Staff sections">
+  <% [['team', 'Team', '/dashboard/staff'], ['activity', 'Activity', '/dashboard/staff/activity']].forEach(([key, label, href]) => { %>
+    <a href="<%= href %>" <%- current === key ? 'aria-current="page"' : '' %>
+       class="-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors <%= current === key ? 'border-neutral-900 text-neutral-900' : 'border-transparent text-neutral-500 hover:text-neutral-800' %>"><%= label %></a>
+  <% }) %>
+</nav>

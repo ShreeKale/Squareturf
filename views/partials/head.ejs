@@ -61,18 +61,55 @@
       @media (max-width: 1023.98px) { body.has-owner-side { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom)); } }
     </style>
     <%
-      const ownerLinks = [
+      const allLinks = [
         ['/dashboard', 'Overview', 'Overview', '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'],
         ['/dashboard/bookings', 'Bookings', 'Bookings', '<rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M8 2v4M16 2v4M3 10h18"/>'],
         ['/dashboard/customers', 'Customers', 'Customers', '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'],
         ['/dashboard/website', 'Website settings', 'Website', '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>']
       ];
+      /* Staff only see the pages their permissions allow. Owners see everything, plus Staff. */
+      const staffCtx = (typeof staffSession !== 'undefined' && staffSession) ? staffSession : null;
+      const can = (p) => !staffCtx || staffCtx.permissions.indexOf(p) > -1;
+      const linkNeeds = { '/dashboard': 'view_bookings', '/dashboard/bookings': 'view_bookings', '/dashboard/customers': 'view_customers' };
+      const ownerLinks = allLinks.filter(([href]) => !staffCtx || (linkNeeds[href] && can(linkNeeds[href])));
+      if (!staffCtx) {
+        ownerLinks.splice(ownerLinks.length - 1, 0, ['/dashboard/staff', 'Staff', 'Staff', '<path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/>']);
+      } else {
+        if (can('manage_blocks')) ownerLinks.push(['/dashboard/blocks', 'Blocked slots', 'Blocks', '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>']);
+        ownerLinks.push(['/dashboard/staff/me', 'My account', 'Account', '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>']);
+      }
       /* Hero images, Blocked slots and Reviews live inside Website settings, so that menu item stays lit on all of them */
       const settingsPaths = ['/dashboard/website', '/dashboard/hero', '/dashboard/blocks', '/dashboard/reviews'];
       const isHere = (href) => href === '/dashboard' ? navPath === '/dashboard' || navPath === '/dashboard/'
         : href === '/dashboard/website' ? settingsPaths.some((x) => navPath === x || navPath.indexOf(x + '/') === 0)
         : navPath === href || navPath.indexOf(href + '/') === 0;
     %>
+
+    <% if (staffCtx) { %>
+    <!-- Staff: hide or lock the controls their permissions do not cover (the server refuses them as well) -->
+    <style>
+      <% if (!can('update_payments')) { %>form[action$="/payment"] { pointer-events: none; opacity: .55; }<% } %>
+      <% if (!can('confirm_bookings') && !can('cancel_bookings')) { %>form[action$="/status"] { pointer-events: none; opacity: .55; }<% } %>
+      <% if (can('confirm_bookings') && !can('cancel_bookings')) { %>form[action$="/status"]:has(input[name="status"][value="cancelled"]) { display: none; }<% } %>
+      <% if (!can('confirm_bookings') && can('cancel_bookings')) { %>form[action$="/status"]:has(input[name="status"]:not([value="cancelled"])) { display: none; }<% } %>
+      <% if (!can('create_bookings')) { %>#openAdd, #addPanel, a[href="/dashboard/bookings"]:has(path[d="M12 5v14M5 12h14"]) { display: none !important; }<% } %>
+    </style>
+    <script>
+      (function () {
+        var allowCancel = <%= can('cancel_bookings') %>, allowConfirm = <%= can('confirm_bookings') %>;
+        function trim(root) {
+          (root || document).querySelectorAll('form[action$="/status"] select[name="status"]').forEach(function (sel) {
+            [].slice.call(sel.options).forEach(function (o) {
+              var cancel = o.value === 'cancelled';
+              if (!o.selected && ((cancel && !allowCancel) || (!cancel && !allowConfirm))) o.remove();
+            });
+          });
+        }
+        document.addEventListener('DOMContentLoaded', function () { trim(); });
+        document.addEventListener('st:swapped', function () { trim(); });
+      })();
+    </script>
+    <% } %>
 
     <!-- Computers: left rail like Instagram or X. Icons only on laptops, icons and names on wide screens. -->
     <aside class="fixed inset-y-0 left-0 z-40 hidden w-20 flex-col border-r border-neutral-200 bg-white px-3 py-4 lg:flex xl:w-64 xl:px-4" aria-label="Owner menu">
@@ -90,6 +127,7 @@
         <% }) %>
       </nav>
 
+      <% if (staffCtx) { %><p class="mb-2 hidden truncate px-4 text-xs text-neutral-500 xl:block">Staff · <%= staffCtx.name %></p><% } %>
       <form method="post" action="/logout" class="border-t border-neutral-200 pt-3">
         <button type="submit" title="Log out" aria-label="Log out" class="flex w-full items-center justify-center gap-4 rounded-full p-3 text-[15px] font-medium text-red-700 transition-colors hover:bg-red-50 xl:justify-start xl:px-4">
           <svg class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
@@ -100,7 +138,7 @@
 
     <!-- Phones and tablets: tab bar fixed to the bottom of the screen -->
     <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 backdrop-blur lg:hidden" style="padding-bottom: env(safe-area-inset-bottom);" aria-label="Owner menu">
-      <ul class="mx-auto grid max-w-xl grid-cols-5">
+      <ul class="mx-auto grid max-w-xl" style="grid-template-columns: repeat(<%= ownerLinks.length + 1 %>, minmax(0, 1fr));">
         <% ownerLinks.forEach(([href, label, short, svg]) => { const here = isHere(href); %>
           <li>
             <a href="<%= href %>" aria-label="<%= label %>" <%- here ? 'aria-current="page"' : '' %> class="flex flex-col items-center gap-1 px-0.5 pb-2 pt-2.5 text-[10.5px] font-semibold transition-colors <%= here ? 'text-neutral-900' : 'text-neutral-500' %>">

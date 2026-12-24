@@ -1,0 +1,173 @@
+<%- include('partials/head', { title }) %>
+
+<%
+  const editing = Boolean(member);
+  const labelCls = 'block text-sm font-medium text-neutral-700';
+  const inputCls = 'mt-1.5 block w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
+  const roleOrder = ['manager', 'frontdesk', 'viewer', 'custom'];
+%>
+
+<div class="mb-6">
+  <a href="/dashboard/staff" class="text-sm font-medium text-neutral-500 hover:text-neutral-900">← Staff</a>
+  <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl"><%= editing ? 'Edit ' + member.name : 'Add staff' %></h1>
+  <p class="mt-1 text-neutral-600"><%= editing ? 'Change what this person can do, or disable their login.' : 'They log in on the normal Log in page with this email and password.' %></p>
+</div>
+
+<% if (notice) { %>
+  <div class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800" role="status"><%= notice %></div>
+<% } %>
+<% if (error) { %>
+  <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert"><%= error %></div>
+<% } %>
+
+<form method="post" action="<%= editing ? '/dashboard/staff/' + member._id : '/dashboard/staff' %>" id="staffForm" class="space-y-6">
+  <!-- Details -->
+  <section class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-6" aria-labelledby="detailsHead">
+    <h2 id="detailsHead" class="text-base font-bold text-neutral-900">Details</h2>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="sName" class="<%= labelCls %>">Name</label>
+        <input id="sName" name="name" type="text" required maxlength="80" value="<%= values.name %>" class="<%= inputCls %>" autocomplete="off">
+      </div>
+      <div>
+        <label for="sPhone" class="<%= labelCls %>">Mobile number <span class="font-normal text-neutral-400">(optional)</span></label>
+        <input id="sPhone" name="phone" type="tel" inputmode="numeric" maxlength="14" value="<%= values.phone %>" class="<%= inputCls %>" autocomplete="off">
+      </div>
+      <div>
+        <label for="sEmail" class="<%= labelCls %>">Login email</label>
+        <% if (editing) { %>
+          <input id="sEmail" type="email" value="<%= values.email %>" readonly class="<%= inputCls %> bg-neutral-50 text-neutral-500">
+          <p class="mt-1 text-xs text-neutral-500">The email cannot be changed. Remove and add them again to use a new one.</p>
+        <% } else { %>
+          <input id="sEmail" name="email" type="email" required value="<%= values.email %>" class="<%= inputCls %>" autocomplete="off">
+        <% } %>
+      </div>
+      <% if (!editing) { %>
+        <div>
+          <label for="sPass" class="<%= labelCls %>">Password</label>
+          <input id="sPass" name="password" type="text" required minlength="8" maxlength="72" class="<%= inputCls %>" autocomplete="new-password" placeholder="At least 8 characters">
+          <p class="mt-1 text-xs text-neutral-500">Share it with them yourself. They can change it after logging in.</p>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- Access -->
+  <section class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-6" aria-labelledby="accessHead">
+    <h2 id="accessHead" class="text-base font-bold text-neutral-900">What they can do</h2>
+    <p class="mt-1 text-sm text-neutral-500">Start from a role, then adjust. Website settings, hero images, reviews and staff are always owner only.</p>
+
+    <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Role">
+      <% roleOrder.forEach((key) => { %>
+        <button type="button" data-role="<%= key %>" aria-pressed="false"
+          class="role-btn rounded-lg border border-neutral-300 px-3 py-2.5 text-left transition-colors hover:bg-neutral-50">
+          <span class="block text-sm font-semibold text-neutral-900"><%= ROLES[key].label %></span>
+          <span class="mt-0.5 block text-xs leading-snug text-neutral-500"><%= ROLES[key].hint %></span>
+        </button>
+      <% }) %>
+    </div>
+
+    <fieldset class="mt-5">
+      <legend class="sr-only">Permissions</legend>
+      <ul class="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
+        <% PERMISSIONS.forEach((p) => { %>
+          <li>
+            <label class="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-neutral-50">
+              <input type="checkbox" name="permissions" value="<%= p.key %>" <%= values.permissions.includes(p.key) ? 'checked' : '' %> class="perm mt-0.5 h-4 w-4 rounded border-neutral-300 text-blue-600 focus:ring-blue-200">
+              <span>
+                <span class="block text-sm font-semibold text-neutral-900"><%= p.label %></span>
+                <span class="block text-xs text-neutral-500"><%= p.hint %></span>
+              </span>
+            </label>
+          </li>
+        <% }) %>
+      </ul>
+      <p id="needsView" class="mt-2 hidden text-xs text-neutral-500">“View bookings” is switched on too, because every booking action needs it.</p>
+    </fieldset>
+  </section>
+
+  <% if (editing) { %>
+    <section class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-6">
+      <label class="flex cursor-pointer items-start gap-3">
+        <input type="checkbox" name="active" <%= values.active ? 'checked' : '' %> class="mt-0.5 h-4 w-4 rounded border-neutral-300 text-blue-600 focus:ring-blue-200">
+        <span>
+          <span class="block text-sm font-semibold text-neutral-900">Account is active</span>
+          <span class="block text-xs text-neutral-500">Turn this off to stop them logging in. They are signed out straight away and nothing is deleted.</span>
+        </span>
+      </label>
+    </section>
+  <% } %>
+
+  <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <a href="/dashboard/staff" class="inline-flex items-center justify-center rounded-lg border border-neutral-300 px-5 py-3 text-sm font-semibold text-neutral-800 hover:bg-neutral-50">Cancel</a>
+    <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-700"><%= editing ? 'Save changes' : 'Add staff' %></button>
+  </div>
+</form>
+
+<% if (editing) { %>
+  <section class="mt-10 space-y-6" aria-label="More actions">
+    <form method="post" action="/dashboard/staff/<%= member._id %>/password" class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-6">
+      <h2 class="text-base font-bold text-neutral-900">Reset password</h2>
+      <p class="mt-1 text-sm text-neutral-500">Use this if they forget it. They are signed out on every device until they log in with the new one.</p>
+      <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div class="flex-1">
+          <label for="newPass" class="<%= labelCls %>">New password</label>
+          <input id="newPass" name="password" type="text" required minlength="8" maxlength="72" autocomplete="new-password" class="<%= inputCls %>" placeholder="At least 8 characters">
+        </div>
+        <button type="submit" class="rounded-lg border border-neutral-300 px-5 py-2.5 text-sm font-semibold text-neutral-800 hover:bg-neutral-50">Set new password</button>
+      </div>
+    </form>
+
+    <form method="post" action="/dashboard/staff/<%= member._id %>/delete" class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-red-200 sm:p-6">
+      <h2 class="text-base font-bold text-red-700">Remove staff member</h2>
+      <p class="mt-1 text-sm text-neutral-500">Their login stops working at once. Their activity history stays, so you can still see what they did.</p>
+      <button type="submit" data-confirm="Remove <%= member.name %>?" data-confirm-text="They will be signed out and can no longer log in. Their past activity stays in the history." data-confirm-yes="Yes, remove" data-confirm-no="Keep them"
+        class="mt-4 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Remove <%= member.name %></button>
+    </form>
+  </section>
+<% } %>
+
+<script>
+(function () {
+  var ROLES = <%- JSON.stringify(Object.fromEntries(Object.entries(ROLES).map(([k, v]) => [k, v.permissions]))) %>;
+  var boxes = [].slice.call(document.querySelectorAll('.perm'));
+  var btns = [].slice.call(document.querySelectorAll('.role-btn'));
+  var note = document.getElementById('needsView');
+  var view = boxes.filter(function (b) { return b.value === 'view_bookings'; })[0];
+  var NEEDS_VIEW = ['create_bookings', 'confirm_bookings', 'cancel_bookings', 'update_payments'];
+
+  function chosen() { return boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; }); }
+  function matching() {
+    var mine = chosen().sort().join(',');
+    var hit = ['manager', 'frontdesk', 'viewer'].filter(function (k) { return ROLES[k].slice().sort().join(',') === mine; })[0];
+    return hit || 'custom';
+  }
+  function refresh() {
+    var forced = chosen().some(function (v) { return NEEDS_VIEW.indexOf(v) > -1; });
+    if (forced && view && !view.checked) view.checked = true;
+    if (view) view.disabled = false;
+    note.classList.toggle('hidden', !forced);
+    var now = matching();
+    btns.forEach(function (b) {
+      var on = b.dataset.role === now;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('border-neutral-900', on);
+      b.classList.toggle('ring-1', on);
+      b.classList.toggle('ring-neutral-900', on);
+      b.classList.toggle('border-neutral-300', !on);
+    });
+  }
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var list = ROLES[b.dataset.role] || [];
+      if (b.dataset.role === 'custom') { boxes.forEach(function (x) { x.checked = false; }); }
+      else boxes.forEach(function (x) { x.checked = list.indexOf(x.value) > -1; });
+      refresh();
+    });
+  });
+  boxes.forEach(function (x) { x.addEventListener('change', refresh); });
+  refresh();
+})();
+</script>
+
+<%- include('partials/foot') %>

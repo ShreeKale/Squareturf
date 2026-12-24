@@ -59,6 +59,11 @@ const chatButtonRouter = require('./routes/chatButton');
 const templateRouter = require('./routes/template');
 const passwordResetRouter = require('./routes/passwordReset');
 const customersRouter = require('./routes/customers');
+const staffRouter = require('./routes/staff');
+const Staff = require('./models/Staff');
+const staffGate = require('./middleware/staffGate');
+const { landingFor } = require('./utils/staffAccess');
+const { logActivity } = require('./utils/staffActivity');
 
 const app = express();
 
@@ -192,6 +197,9 @@ app.use((req, res, next) => {
 app.use(tenantResolver);
 
 /* Sign-up steps 2 to 6 (step 1 is /register) */
+/* Staff sessions: checks what a staff member may open before any owner page runs */
+app.use(staffGate);
+
 app.use('/onboarding', onboardingRouter);
 
 /* =========================================================
@@ -1017,9 +1025,25 @@ app.post(
     const passwordMatches = user && (await bcrypt.compare(password, user.passwordHash));
 
     if (!passwordMatches) {
+      /* Not an owner: this may be a staff member. They log in here too, with their own email and password. */
+      const staff = await Staff.findOne({ email });
+      if (staff && staff.active && (await bcrypt.compare(password, staff.passwordHash))) {
+        const owner = await User.findOne({ _id: staff.owner, tenant: staff.tenant, role: 'owner' }).select('_id');
+        if (owner) {
+          req.session.userId = owner._id.toString(); // owner pages keep working; the staff gate limits them
+          req.session.staffId = staff._id.toString();
+          req.session.staffAt = Date.now();
+          staff.lastLoginAt = new Date();
+          await staff.save();
+          await logActivity(staff, { action: 'login', label: 'Logged in', ip: req.ip });
+          return res.redirect(landingFor(staff.permissions));
+        }
+      }
       return fail(401, 'Invalid email or password.');
     }
 
+    delete req.session.staffId; // an owner logging in on a browser a staff member used
+    delete req.session.staffAt;
     req.session.userId = user._id.toString();
 
     if (user.role === 'admin') return res.redirect('/admin');
@@ -1092,6 +1116,7 @@ app.use('/dashboard/reviews', reviewsRouter);
 app.use('/dashboard/chat-button', chatButtonRouter);
 app.use('/dashboard/template', templateRouter);
 app.use('/dashboard/customers', customersRouter);
+app.use('/dashboard/staff', staffRouter);
 app.use(passwordResetRouter);
 
 /* =========================================================
