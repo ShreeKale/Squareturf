@@ -73,7 +73,8 @@
       const linkNeeds = { '/dashboard': 'view_bookings', '/dashboard/bookings': 'view_bookings', '/dashboard/customers': 'view_customers' };
       const ownerLinks = allLinks.filter(([href]) => !staffCtx || (linkNeeds[href] && can(linkNeeds[href])));
       if (!staffCtx) {
-        ownerLinks.splice(ownerLinks.length - 1, 0, ['/dashboard/staff', 'Staff', 'Staff', '<path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/>']);
+        /* Owners: Profile holds the account, staff management and Log out */
+        ownerLinks.push(['/dashboard/profile', 'Profile', 'Profile', '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>']);
       } else {
         if (can('manage_blocks')) ownerLinks.push(['/dashboard/blocks', 'Blocked slots', 'Blocks', '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>']);
         ownerLinks.push(['/dashboard/staff/me', 'My account', 'Account', '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>']);
@@ -81,6 +82,7 @@
       /* Hero images, Blocked slots and Reviews live inside Website settings, so that menu item stays lit on all of them */
       const settingsPaths = ['/dashboard/website', '/dashboard/hero', '/dashboard/blocks', '/dashboard/reviews'];
       const isHere = (href) => href === '/dashboard' ? navPath === '/dashboard' || navPath === '/dashboard/'
+        : href === '/dashboard/profile' ? navPath === href || navPath.indexOf(href + '/') === 0 || navPath === '/dashboard/staff' || navPath.indexOf('/dashboard/staff/') === 0
         : href === '/dashboard/website' ? settingsPaths.some((x) => navPath === x || navPath.indexOf(x + '/') === 0)
         : navPath === href || navPath.indexOf(href + '/') === 0;
     %>
@@ -119,7 +121,7 @@
       </a>
 
       <nav class="flex flex-1 flex-col gap-1 overflow-y-auto text-[15px] font-medium">
-        <% ownerLinks.forEach(([href, label, short, svg]) => { const here = isHere(href); %>
+        <% ownerLinks.filter((l) => staffCtx || l[0] !== '/dashboard/profile').forEach(([href, label, short, svg]) => { const here = isHere(href); %>
           <a href="<%= href %>" title="<%= label %>" aria-label="<%= label %>" <%- here ? 'aria-current="page"' : '' %> class="flex items-center justify-center gap-4 rounded-full p-3 transition-colors xl:justify-start xl:px-4 <%= here ? 'bg-neutral-900 font-semibold text-white' : 'text-neutral-700 hover:bg-neutral-100' %>">
             <svg class="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- svg %></svg>
             <span class="hidden xl:inline"><%= label %></span>
@@ -127,6 +129,15 @@
         <% }) %>
       </nav>
 
+      <% if (!staffCtx) { const here = isHere('/dashboard/profile'); const who = (typeof currentUser !== 'undefined' && currentUser) || {}; const nm = who.name || who.email || 'Profile'; %>
+      <a href="/dashboard/profile" title="Profile" aria-label="Profile" <%- here ? 'aria-current="page"' : '' %> class="flex items-center justify-center gap-3 rounded-full border-t border-neutral-200 p-2 pt-3 transition-colors xl:justify-start xl:px-3 <%= here ? 'text-neutral-900' : 'text-neutral-700 hover:text-neutral-900' %>">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base font-bold <%= here ? 'bg-neutral-900 text-white' : 'bg-neutral-200 text-neutral-800' %>"><%= String(nm).trim().charAt(0).toUpperCase() %></span>
+        <span class="hidden min-w-0 xl:block">
+          <span class="block truncate text-sm font-semibold"><%= nm %></span>
+          <span class="block truncate text-xs text-neutral-500">Profile and staff</span>
+        </span>
+      </a>
+      <% } else { %>
       <% if (staffCtx) { %><p class="mb-2 hidden truncate px-4 text-xs text-neutral-500 xl:block">Staff · <%= staffCtx.name %></p><% } %>
       <form method="post" action="/logout" class="border-t border-neutral-200 pt-3">
         <button type="submit" title="Log out" aria-label="Log out" class="flex w-full items-center justify-center gap-4 rounded-full p-3 text-[15px] font-medium text-red-700 transition-colors hover:bg-red-50 xl:justify-start xl:px-4">
@@ -134,11 +145,12 @@
           <span class="hidden xl:inline">Log out</span>
         </button>
       </form>
+      <% } %>
     </aside>
 
     <!-- Phones and tablets: tab bar fixed to the bottom of the screen -->
     <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 backdrop-blur lg:hidden" style="padding-bottom: env(safe-area-inset-bottom);" aria-label="Owner menu">
-      <ul class="mx-auto grid max-w-xl" style="grid-template-columns: repeat(<%= ownerLinks.length + 1 %>, minmax(0, 1fr));">
+      <ul class="mx-auto grid max-w-xl" style="grid-template-columns: repeat(<%= ownerLinks.length + (staffCtx ? 1 : 0) %>, minmax(0, 1fr));">
         <% ownerLinks.forEach(([href, label, short, svg]) => { const here = isHere(href); %>
           <li>
             <a href="<%= href %>" aria-label="<%= label %>" <%- here ? 'aria-current="page"' : '' %> class="flex flex-col items-center gap-1 px-0.5 pb-2 pt-2.5 text-[10.5px] font-semibold transition-colors <%= here ? 'text-neutral-900' : 'text-neutral-500' %>">
@@ -149,6 +161,7 @@
             </a>
           </li>
         <% }) %>
+        <% if (staffCtx) { %>
         <li>
           <form method="post" action="/logout">
             <button type="submit" aria-label="Log out" class="flex w-full flex-col items-center gap-1 px-0.5 pb-2 pt-2.5 text-[10.5px] font-semibold text-red-600">
@@ -159,6 +172,7 @@
             </button>
           </form>
         </li>
+        <% } %>
       </ul>
     </nav>
   <% } %>

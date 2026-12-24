@@ -60,6 +60,7 @@ const templateRouter = require('./routes/template');
 const passwordResetRouter = require('./routes/passwordReset');
 const customersRouter = require('./routes/customers');
 const staffRouter = require('./routes/staff');
+const profileRouter = require('./routes/profile');
 const Staff = require('./models/Staff');
 const staffGate = require('./middleware/staffGate');
 const { landingFor } = require('./utils/staffAccess');
@@ -1117,6 +1118,7 @@ app.use('/dashboard/chat-button', chatButtonRouter);
 app.use('/dashboard/template', templateRouter);
 app.use('/dashboard/customers', customersRouter);
 app.use('/dashboard/staff', staffRouter);
+app.use('/dashboard/profile', profileRouter);
 app.use(passwordResetRouter);
 
 /* =========================================================
