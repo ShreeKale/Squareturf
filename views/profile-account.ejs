@@ -1,0 +1,40 @@
+<%- include('partials/head', { title }) %>
+
+<%
+  const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const cap = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
+  const details = [
+    ['Name', owner.name],
+    ['Email', owner.email],
+    ['Turf', turf.name],
+    ['Plan', turf.plan ? cap(turf.plan) + (turf.status ? ' · ' + cap(turf.status) : '') : ''],
+    ['Member since', fmtDate(owner.joined)]
+  ].filter((d) => d[1]);
+%>
+
+<div class="mx-auto max-w-2xl">
+  <a href="/dashboard/profile" class="text-sm font-medium text-neutral-500 hover:text-neutral-900">← Profile</a>
+  <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-neutral-900">Manage account</h1>
+
+  <dl class="mt-5 divide-y divide-neutral-100 overflow-hidden rounded-xl bg-white text-sm shadow-sm ring-1 ring-neutral-200">
+    <% details.forEach(([k, v]) => { %>
+      <div class="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
+        <dt class="text-neutral-500"><%= k %></dt>
+        <dd class="min-w-0 truncate text-right font-medium text-neutral-900"><%= v %></dd>
+      </div>
+    <% }) %>
+    <% if (turf.slug) { %>
+      <div class="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
+        <dt class="text-neutral-500">Website</dt>
+        <dd class="min-w-0 truncate text-right font-medium"><a href="/turf/<%= turf.slug %>" target="_blank" rel="noopener" class="text-blue-700 hover:underline">/turf/<%= turf.slug %></a></dd>
+      </div>
+    <% } %>
+  </dl>
+
+  <ul class="mt-4 divide-y divide-neutral-100 overflow-hidden rounded-xl bg-white text-sm shadow-sm ring-1 ring-neutral-200">
+    <li><a href="/dashboard/website" class="flex items-center justify-between px-4 py-3.5 font-medium text-neutral-900 hover:bg-neutral-50 sm:px-5">Website settings<span class="text-neutral-400" aria-hidden="true">›</span></a></li>
+    <li><a href="/privacy" target="_blank" rel="noopener" class="flex items-center justify-between px-4 py-3.5 font-medium text-neutral-900 hover:bg-neutral-50 sm:px-5">Privacy policy<span class="text-neutral-400" aria-hidden="true">↗</span></a></li>
+  </ul>
+</div>
+
+<%- include('partials/foot') %>

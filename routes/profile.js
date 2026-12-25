@@ -1,5 +1,8 @@
 /*
- * Owner profile: account details, team (staff management), login security and log out in one place.
+ * Owner profile: a short list (Staff management, Login and security, Manage account) and Log out.
+ *   /dashboard/profile            the list
+ *   /dashboard/profile/security   login email and change password
+ *   /dashboard/profile/account    turf, plan and website details
  * Owner only. Staff have their own small "My account" page.
  */
 const express = require('express');
@@ -7,7 +10,6 @@ const bcrypt = require('bcryptjs');
 
 const User = require('../models/User');
 const Staff = require('../models/Staff');
-const StaffActivity = require('../models/StaffActivity');
 const { requireAuth, requireOwner } = require('../middleware/auth');
 const { asyncHandler } = require('../utils/helpers');
 
@@ -26,41 +28,33 @@ const pullNotice = (req) => {
   return n;
 };
 
-async function renderProfile(req, res, status, extra) {
-  const user = req.user;
-  const tenant = user.tenant || {};
-  const tenantId = tenant._id;
-  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+const ownerOf = (user) => ({ name: user.name || '', email: user.email || '', verified: Boolean(user.emailVerified), joined: user.createdAt || null });
 
-  const [staffTotal, staffActive, weekActions, recent] = await Promise.all([
-    Staff.countDocuments({ tenant: tenantId }),
-    Staff.countDocuments({ tenant: tenantId, active: true }),
-    StaffActivity.countDocuments({ tenant: tenantId, createdAt: { $gte: weekAgo }, action: { $nin: ['login', 'denied'] } }),
-    StaffActivity.find({ tenant: tenantId }).sort({ createdAt: -1 }).limit(3).lean()
-  ]);
+router.get(
+  '/',
+  asyncHandler(async (req, res) => {
+    const staffTotal = await Staff.countDocuments({ tenant: req.user.tenant._id });
+    res.render('profile', { title: 'Profile', owner: ownerOf(req.user), staffTotal });
+  })
+);
 
-  res.status(status).render(
-    'profile',
-    Object.assign(
-      {
-        title: 'Profile',
-        owner: { name: user.name || '', email: user.email || '', verified: Boolean(user.emailVerified), joined: user.createdAt || null },
-        turf: { name: tenant.name || '', slug: tenant.slug || tenant.subdomain || '', plan: tenant.plan || '', status: tenant.status || '' },
-        team: { total: staffTotal, active: staffActive, weekActions, recent },
-        notice: pullNotice(req),
-        error: null
-      },
-      extra
-    )
-  );
-}
+router.get('/security', (req, res) => {
+  res.render('profile-security', { title: 'Login and security', owner: ownerOf(req.user), notice: pullNotice(req), error: null });
+});
 
-router.get('/', asyncHandler((req, res) => renderProfile(req, res, 200, {})));
+router.get('/account', (req, res) => {
+  const tenant = req.user.tenant || {};
+  res.render('profile-account', {
+    title: 'Manage account',
+    owner: ownerOf(req.user),
+    turf: { name: tenant.name || '', slug: tenant.slug || tenant.subdomain || '', plan: tenant.plan || '', status: tenant.status || '' }
+  });
+});
 
 router.post(
   '/password',
   asyncHandler(async (req, res) => {
-    const fail = (error) => renderProfile(req, res, 400, { error, notice: '' });
+    const fail = (error) => res.status(400).render('profile-security', { title: 'Login and security', owner: ownerOf(req.user), notice: '', error });
     const current = String(req.body.currentPassword || '');
     const next = String(req.body.newPassword || '');
 
@@ -75,7 +69,7 @@ router.post(
     await user.save();
 
     req.session.profileNotice = 'Your password was changed.';
-    res.redirect('/dashboard/profile');
+    res.redirect('/dashboard/profile/security');
   })
 );
 
