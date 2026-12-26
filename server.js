@@ -61,6 +61,8 @@ const passwordResetRouter = require('./routes/passwordReset');
 const customersRouter = require('./routes/customers');
 const staffRouter = require('./routes/staff');
 const profileRouter = require('./routes/profile');
+const offersRouter = require('./routes/offers');
+const coupons = require('./utils/coupons');
 const Staff = require('./models/Staff');
 const staffGate = require('./middleware/staffGate');
 const { landingFor } = require('./utils/staffAccess');
@@ -253,9 +255,16 @@ async function renderTurfPage(req, res, tenant) {
     .limit(20)
     .lean();
 
+  /* Offers the owner switched on for the website. A failure here must never stop the page loading. */
+  const offers = await coupons.publicOffers(tenant).catch((error) => {
+    console.error('[offers] could not load offers:', error.message);
+    return [];
+  });
+
   res.render('public-turf', {
     title: tenant.name,
     tenant,
+    offers,
     blocks: upcomingBlocks.map(blockView),
     customer: customer ? toCustomerView(customer) : null,
     theme: themeFor(tenant.theme),
@@ -545,23 +554,52 @@ app.post(
       });
     }
 
+    /* Coupon: checked first so a bad code is refused before anything is saved */
+    const prices = selected.map((slot) => priceForSlot(tenant, date, slot.startTime)); // each hour can have its own price
+    const subtotal = prices.reduce((sum, price) => sum + price, 0);
+    const couponCode = coupons.normalizeCode(req.body.couponCode);
+    let applied = null;
+
+    if (couponCode) {
+      applied = await coupons.check(tenant, couponCode, { subtotal, phone: contact.customerPhone });
+      if (!applied.ok) return res.status(400).json({ message: applied.message, couponError: true });
+    }
+
     const requestId = bookingMail.newRequestId();
     const bookingCode = await nextBookingCode(tenant); // e.g. ST110-141226-01, one for the whole request
 
-    const created = await Booking.insertMany(
-      selected.map((slot) => ({
-        tenant: tenant._id,
-        requestId,
-        bookingCode,
-        ...contact,
-        date,
-        startTime: slot.startTime,
-        endTime: slot.endTime,
-        amount: priceForSlot(tenant, date, slot.startTime), // each hour can have its own price
-        paymentStatus: 'unpaid',
-        status: 'pending'
-      }))
-    );
+    /* The use is taken before the bookings are saved, and given back if saving fails */
+    let reservation = null;
+    if (applied) {
+      reservation = await coupons.reserve(tenant, applied.coupon, {
+        phone: contact.customerPhone, subtotal, discount: applied.discount, bookingCode
+      });
+      if (!reservation.ok) return res.status(409).json({ message: reservation.message, couponError: true });
+    }
+
+    /* The discount is shared over the hours, so every amount (emails, dashboard, revenue) is the price paid */
+    const amounts = applied ? coupons.splitDiscount(prices, applied.discount) : prices;
+
+    let created;
+    try {
+      created = await Booking.insertMany(
+        selected.map((slot, i) => ({
+          tenant: tenant._id,
+          requestId,
+          bookingCode,
+          ...contact,
+          date,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+          amount: amounts[i],
+          paymentStatus: 'unpaid',
+          status: 'pending'
+        }))
+      );
+    } catch (error) {
+      if (reservation) await coupons.release(reservation.id);
+      throw error;
+    }
 
     /* Emails: the owner gets Confirm / Paid / Cancel / Unpaid buttons, the customer gets a summary.
        Awaited here because on Vercel the function stops as soon as the response is sent. */
@@ -579,14 +617,68 @@ app.post(
     }
 
     const count = selected.length;
-    const totalAmount = selected.reduce((sum, slot) => sum + priceForSlot(tenant, date, slot.startTime), 0);
+    const discount = applied ? applied.discount : 0;
+    const totalAmount = subtotal - discount;
 
     res.json({
       message: `${count} ${count === 1 ? 'slot' : 'slots'} booking request sent. The turf owner will contact you for confirmation.`,
       bookingCode,
       slots: selected,
       totalSlots: count,
+      subtotal,
+      discount,
+      couponCode: applied ? applied.coupon.code : '',
       totalAmount
+    });
+  })
+);
+
+/* =========================================================
+   OFFERS & COUPONS (public turf website)
+========================================================= */
+
+const couponLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 60 });
+
+/* Offers listed on the website */
+app.get(
+  '/api/public/:slug/coupons',
+  loadPublicTurf,
+  asyncHandler(async (req, res) => {
+    res.json({ offers: await coupons.publicOffers(req.turf) });
+  })
+);
+
+/* "Apply" button: the price is worked out here from the slots, never taken from the browser */
+app.post(
+  '/api/public/:slug/coupons/validate',
+  couponLimiter,
+  loadPublicTurf,
+  asyncHandler(async (req, res) => {
+    const tenant = req.turf;
+    const { date, slots } = req.body;
+
+    if (!isValidDateString(date) || !Array.isArray(slots) || !slots.length || slots.length > MAX_SLOTS_PER_REQUEST) {
+      return res.status(400).json({ message: 'Choose your slots first, then apply the coupon.' });
+    }
+    const selected = normalizeSlots(slots);
+    const validKeys = new Set(makeHourlySlots(tenant.openingTime, tenant.closingTime).map(slotKey));
+    if (!selected.length || !selected.every((slot) => validKeys.has(slotKey(slot)))) {
+      return res.status(400).json({ message: 'Choose your slots first, then apply the coupon.' });
+    }
+
+    const customer = await getSessionCustomer(req, tenant);
+    const phone = customer ? customer.phone : String(req.body.phone || '').trim();
+
+    const subtotal = selected.reduce((sum, slot) => sum + priceForSlot(tenant, date, slot.startTime), 0);
+    const result = await coupons.check(tenant, req.body.code, { subtotal, phone });
+    if (!result.ok) return res.status(400).json({ message: result.message });
+
+    res.json({
+      code: result.coupon.code,
+      text: coupons.discountText(result.coupon),
+      subtotal,
+      discount: result.discount,
+      total: subtotal - result.discount
     });
   })
 );
@@ -1119,6 +1211,7 @@ app.use('/dashboard/template', templateRouter);
 app.use('/dashboard/customers', customersRouter);
 app.use('/dashboard/staff', staffRouter);
 app.use('/dashboard/profile', profileRouter);
+app.use('/dashboard/offers', offersRouter);
 app.use(passwordResetRouter);
 
 /* =========================================================

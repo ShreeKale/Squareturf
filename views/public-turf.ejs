@@ -22,6 +22,8 @@
   /* "App" template: the same website laid out like a mobile app (tabs along the bottom, profile at the top) */
   const appMode = tenant.template === 'app';
   const appReviews = tenant.showReviews !== false;
+  /* Offers the owner switched on for the website (the owner's preview page may not pass any) */
+  const offerList = (typeof offers !== 'undefined' && Array.isArray(offers)) ? offers : [];
   /* Price list grouped by days (Mon to Fri first, then the remaining days), times in order inside each group */
   const groupDayOrder = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
   const priceGroups = [];
@@ -844,6 +846,33 @@
     }
   </style>
   <% } %>
+<style>
+    /* Offers */
+    .offers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; }
+    .offers-row { display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -1rem; padding: 0 1rem .25rem; scrollbar-width: none; }
+    .offers-row::-webkit-scrollbar { display: none; }
+    .offers-row .offer-card { flex: 0 0 80%; scroll-snap-align: start; }
+    .offer-card { display: flex; min-width: 0; flex-direction: column; gap: .3rem; border: 1px solid #e5e5e5; border-radius: 12px; background: #fff; padding: 1rem; }
+    .offer-text { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.25; color: #171717; }
+    .offer-note { margin: 0; font-size: .8125rem; color: #525252; }
+    .offer-cond { margin: 0; font-size: .75rem; color: #737373; }
+    .offer-foot { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: auto; padding-top: .75rem; }
+    .offer-card > .offer-foot { border-top: 1px dashed #d4d4d4; margin-top: .6rem; }
+    .offer-code { border-radius: 6px; background: var(--accent-soft); padding: .3rem .55rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8125rem; font-weight: 700; letter-spacing: .04em; color: var(--accent); }
+    .offer-use { border: 0; background: none; padding: .35rem .15rem; font-size: .8125rem; font-weight: 600; color: var(--accent); cursor: pointer; }
+    .offer-use:hover { text-decoration: underline; text-underline-offset: 3px; }
+    html[data-mode="dark"] .offer-card { background: #171717; border-color: #262626; }
+    html[data-mode="dark"] .offer-text { color: #f5f5f5; }
+    html[data-mode="dark"] .offer-note { color: #a3a3a3; }
+    html[data-mode="dark"] .offer-cond { color: #8a8a8a; }
+    html[data-mode="dark"] .offer-card > .offer-foot { border-top-color: #404040; }
+    body.app-mode .offer-card { border-radius: 5px; }
+    /* Coupon box inside the booking popup */
+    .coupon-applied:not(.hidden) { display: flex; }
+    .coupon-applied { align-items: center; justify-content: space-between; gap: .75rem; border-radius: 8px; background: #f0fdf4; padding: .6rem .85rem; font-size: .875rem; color: #166534; }
+    html[data-mode="dark"] .coupon-applied { background: #052e16; color: #86efac; }
+    body.app-mode .coupon-applied { border-radius: 5px; }
+  </style>
 </head>
 
 <body class="bg-neutral-100 font-sans text-neutral-900 antialiased selection:bg-blue-600 selection:text-white<%= appMode ? ' app-mode' : '' %>"<%- appMode ? ' data-tab="home"' : '' %>>
@@ -1178,6 +1207,49 @@
       </div>
     </section>
 
+    <% } %>
+
+    <% if (appMode && offerList.length) { %>
+    <!-- App template, Home tab: offers to swipe through -->
+    <section data-app-tab="home" class="app-home-sec px-4 pt-5" aria-labelledby="offersHead">
+      <h2 id="offersHead" class="text-base font-semibold">Offers</h2>
+      <div class="offers-row mt-3">
+        <% offerList.forEach((o) => { %>
+          <article class="offer-card">
+              <p class="offer-text"><%= o.text %></p>
+              <% if (o.title && o.title !== o.text) { %><p class="offer-note"><%= o.title %></p><% } %>
+              <% if (o.description) { %><p class="offer-note"><%= o.description %></p><% } %>
+              <% const conds = o.conditions.concat(o.left !== null && o.left <= 10 ? [o.left + ' left'] : []); if (conds.length) { %><p class="offer-cond"><%= conds.join(' · ') %></p><% } %>
+              <div class="offer-foot">
+                <span class="offer-code"><%= o.code %></span>
+                <button type="button" class="offer-use" data-offer-use="<%= o.code %>">Use code</button>
+              </div>
+            </article>
+        <% }) %>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (!appMode && offerList.length) { %>
+    <!-- Offers set by the owner -->
+    <section id="offers" class="mx-auto max-w-6xl scroll-mt-20 px-5 pt-10 lg:px-8 lg:pt-14" aria-labelledby="offersHead">
+      <h2 id="offersHead" class="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Offers</h2>
+      <p class="mt-2 text-neutral-600">Use a code when you book to get the discount.</p>
+      <div class="offers-grid mt-5">
+        <% offerList.forEach((o) => { %>
+          <article class="offer-card">
+              <p class="offer-text"><%= o.text %></p>
+              <% if (o.title && o.title !== o.text) { %><p class="offer-note"><%= o.title %></p><% } %>
+              <% if (o.description) { %><p class="offer-note"><%= o.description %></p><% } %>
+              <% const conds = o.conditions.concat(o.left !== null && o.left <= 10 ? [o.left + ' left'] : []); if (conds.length) { %><p class="offer-cond"><%= conds.join(' · ') %></p><% } %>
+              <div class="offer-foot">
+                <span class="offer-code"><%= o.code %></span>
+                <button type="button" class="offer-use" data-offer-use="<%= o.code %>">Use code</button>
+              </div>
+            </article>
+        <% }) %>
+      </div>
+    </section>
     <% } %>
 
     <!-- Booking: time slots directly below the banner -->
@@ -1690,9 +1762,15 @@
           <div class="flex justify-between gap-4"><dt class="text-neutral-500">Duration</dt><dd id="summaryDuration" class="text-right font-medium">0 hours</dd></div>
         </dl>
 
-        <div class="my-5 flex items-baseline justify-between border-t border-neutral-200 pt-5">
-          <span class="text-sm text-neutral-500">Total</span>
-          <span class="text-3xl font-extrabold tracking-tight">₹<span id="summaryPrice">0</span></span>
+        <div class="my-5 border-t border-neutral-200 pt-5">
+          <dl id="priceLines" class="hidden space-y-1.5 pb-3 text-sm">
+            <div class="flex justify-between gap-4"><dt class="text-neutral-500">Price</dt><dd id="summarySub" class="font-medium"></dd></div>
+            <div class="flex justify-between gap-4 text-green-700"><dt id="summaryOffLabel">Discount</dt><dd id="summaryOff" class="font-medium"></dd></div>
+          </dl>
+          <div class="flex items-baseline justify-between">
+            <span class="text-sm text-neutral-500">Total</span>
+            <span class="text-3xl font-extrabold tracking-tight">₹<span id="summaryPrice">0</span></span>
+          </div>
         </div>
 
         <form id="bookingForm" class="space-y-3" novalidate>
@@ -1719,6 +1797,22 @@
             <input id="customerEmail" type="email" autocomplete="email" placeholder="Email (optional)" class="field">
           </div>
 
+          <!-- Coupon -->
+          <div id="couponBox">
+            <button type="button" id="couponToggle" class="text-sm font-semibold text-blue-700 underline underline-offset-2">Have a coupon code?</button>
+            <div id="couponRow" class="hidden">
+              <div class="flex gap-2">
+                <input id="couponInput" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Coupon code" aria-label="Coupon code" class="field font-mono uppercase tracking-wide">
+                <button type="button" id="couponApply" class="shrink-0 rounded-lg bg-neutral-900 px-4 text-sm font-semibold text-white hover:bg-neutral-700 disabled:opacity-60">Apply</button>
+              </div>
+            </div>
+            <p id="couponNote" class="mt-2 hidden text-sm text-red-700" role="status" aria-live="polite"></p>
+            <div id="couponApplied" class="coupon-applied hidden">
+              <span id="couponAppliedText" class="min-w-0"></span>
+              <button type="button" id="couponRemove" class="shrink-0 text-sm font-semibold underline underline-offset-2">Remove</button>
+            </div>
+          </div>
+
           <div id="bookingMessage" class="hidden rounded-lg px-4 py-3 text-sm" role="status" aria-live="polite"></div>
 
           <button id="bookingSubmit" type="submit" class="btn-dark">Request booking</button>
@@ -1735,6 +1829,7 @@
         <h3 class="mt-4 text-xl font-bold">Request sent</h3>
         <p id="successText" class="mt-2 text-sm text-neutral-600"></p>
         <p id="successId" class="mx-auto mt-3 hidden w-fit rounded-lg bg-neutral-100 px-3 py-2 font-mono text-sm font-bold tracking-tight text-neutral-900"></p>
+        <p id="successSaved" class="mt-3 hidden text-sm font-semibold text-green-700"></p>
         <button type="button" data-close class="btn-dark mt-6">Done</button>
       </div>
     </div>
@@ -2965,7 +3060,8 @@
       /* The booking form below reads the logged-in customer from here */
       window.TurfAccount = {
         get customer() { return customer; },
-        onChange(listener) { listeners.add(listener); }
+        onChange(listener) { listeners.add(listener); },
+        toast: showToast
       };
 
       render();
@@ -3023,11 +3119,28 @@
         memberContact: $('memberContact')
       };
 
+      /* Coupon box and price lines in the booking popup */
+      const cp = {
+        toggle: $('couponToggle'), row: $('couponRow'), input: $('couponInput'), apply: $('couponApply'),
+        note: $('couponNote'), applied: $('couponApplied'), appliedText: $('couponAppliedText'), remove: $('couponRemove'),
+        lines: $('priceLines'), sub: $('summarySub'), off: $('summaryOff'), offLabel: $('summaryOffLabel'), saved: $('successSaved')
+      };
+
       const account = window.TurfAccount; // who is logged in (see the account script above)
 
       /* ---------- State ---------- */
       let allSlots = [];       // everything the server returned for the chosen date
       let selectedSlots = [];
+
+      /* Coupon: "wanted" is the code the customer typed or picked, "coupon" is one the server accepted for these slots */
+      let coupon = null;       // { code, discount, text }
+      let couponWanted = '';
+      let couponOpen = false;
+      let couponNote = '';
+      let couponKey = '';      // date + slots the coupon was checked for
+      let couponTimer = 0;
+      let couponToken = 0;
+      const money = (n) => Number(n).toLocaleString('en-IN');
 
       const SLOT_STATES = {
         available: 'Available',
@@ -3141,15 +3254,33 @@
         const count = selectedSlots.length;
         el.bar.hidden = count === 0;
 
+        /* New date or slots: the old discount no longer applies, so it is worked out again */
+        const selKey = el.date.value + '|' + selectedSlots.map((slot) => slot.startTime).join(',');
+        if (selKey !== couponKey) {
+          couponKey = selKey;
+          coupon = null;
+          couponNote = '';
+          clearTimeout(couponTimer);
+          if (couponWanted && count) couponTimer = setTimeout(() => applyCoupon(true), 350);
+          renderCoupon();
+        }
+
         if (!count) {
           el.summaryTime.textContent = 'No slots selected';
           el.summaryDuration.textContent = '0 hours';
           el.summaryPrice.textContent = '0';
           el.barPrice.textContent = '0';
+          cp.lines.classList.add('hidden');
           return;
         }
 
-        const total = selectedSlots.reduce((sum, slot) => sum + slotPrice(slot), 0).toLocaleString('en-IN');
+        const subtotal = selectedSlots.reduce((sum, slot) => sum + slotPrice(slot), 0);
+        const discount = coupon ? Math.min(coupon.discount, subtotal) : 0;
+        const total = money(subtotal - discount);
+        cp.lines.classList.toggle('hidden', !discount);
+        cp.sub.textContent = '₹' + money(subtotal);
+        cp.off.textContent = '−₹' + money(discount);
+        cp.offLabel.textContent = coupon ? 'Coupon ' + coupon.code : 'Discount';
         el.summaryTime.textContent = toRanges(selectedSlots).join(', ');
         el.summaryDuration.textContent = plural(count, 'hour');
         el.summaryPrice.textContent = total;
@@ -3157,6 +3288,108 @@
         el.barPrice.textContent = total;
         el.submit.textContent = `Request ${plural(count, 'slot')}`;
       }
+
+      /* ---------- Coupon ---------- */
+      const cleanCode = (value) => String(value || '').toUpperCase().replace(/\s+/g, '');
+
+      function renderCoupon() {
+        const on = Boolean(coupon);
+        const showRow = !on && (couponOpen || Boolean(couponWanted));
+        cp.applied.classList.toggle('hidden', !on);
+        cp.row.classList.toggle('hidden', !showRow);
+        cp.toggle.classList.toggle('hidden', on || showRow);
+        cp.note.classList.toggle('hidden', on || !couponNote);
+        cp.note.textContent = on ? '' : couponNote;
+        if (on) cp.appliedText.textContent = `${coupon.code} applied. You save ₹${money(coupon.discount)}.`;
+        if (!on && document.activeElement !== cp.input) cp.input.value = couponWanted;
+      }
+
+      /* The price is worked out on the server from the slots, so the browser cannot make up a discount */
+      async function applyCoupon(silent) {
+        const code = couponWanted;
+        if (!code) return;
+        if (!selectedSlots.length) {
+          if (!silent) { couponNote = 'Choose your slots first, then apply the code.'; renderCoupon(); }
+          return;
+        }
+        if (PREVIEW) { couponNote = 'Coupons work on your live website. This is only a preview.'; renderCoupon(); return; }
+
+        const key = couponKey;
+        const token = ++couponToken;
+        cp.apply.disabled = true;
+        cp.apply.textContent = 'Checking…';
+
+        try {
+          const response = await fetch(`/api/public/${encodeURIComponent(SLUG)}/coupons/validate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              code,
+              date: el.date.value,
+              phone: account.customer ? '' : el.phone.value.trim(),
+              slots: selectedSlots.map(({ startTime, endTime }) => ({ startTime, endTime }))
+            })
+          });
+          const data = await response.json();
+          if (token !== couponToken || key !== couponKey) return; // the slots changed, a newer check follows
+          if (!response.ok) throw new Error(data.message || 'That coupon could not be applied.');
+          coupon = { code: data.code, discount: data.discount, text: data.text };
+          couponNote = '';
+        } catch (error) {
+          if (token !== couponToken) return;
+          coupon = null;
+          couponNote = error.message || 'That coupon could not be applied.';
+        } finally {
+          if (token === couponToken) { cp.apply.disabled = false; cp.apply.textContent = 'Apply'; }
+        }
+        renderCoupon();
+        updateSummary();
+      }
+
+      function clearCoupon() {
+        clearTimeout(couponTimer);
+        coupon = null;
+        couponWanted = '';
+        couponOpen = false;
+        couponNote = '';
+        renderCoupon();
+      }
+
+      /* "Use code" on an offer card: remember the code, then go to the slots */
+      function useOffer(code) {
+        couponWanted = cleanCode(code);
+        couponOpen = true;
+        couponNote = '';
+        if (coupon && coupon.code !== couponWanted) coupon = null;
+        renderCoupon();
+        updateSummary();
+        if (selectedSlots.length) applyCoupon(true);
+        if (account.toast) account.toast(selectedSlots.length ? `Code ${couponWanted} added` : `Code ${couponWanted} saved. Choose your slots to use it`);
+
+        const appGo = document.querySelector('[data-app-go="book"]');
+        const booking = document.getElementById('booking');
+        if (appGo) appGo.click(); else if (booking) booking.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      cp.toggle.addEventListener('click', () => { couponOpen = true; renderCoupon(); cp.input.focus(); });
+      cp.input.addEventListener('input', () => {
+        const clean = cleanCode(cp.input.value);
+        if (clean !== cp.input.value) cp.input.value = clean;
+        couponWanted = clean;
+        couponNote = '';
+        cp.note.classList.add('hidden');
+      });
+      cp.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); cp.apply.click(); } });
+      cp.apply.addEventListener('click', () => {
+        couponWanted = cleanCode(cp.input.value);
+        if (!couponWanted) { couponNote = 'Enter a coupon code.'; renderCoupon(); return; }
+        applyCoupon(false);
+      });
+      cp.remove.addEventListener('click', () => { clearCoupon(); cp.input.value = ''; updateSummary(); });
+      document.addEventListener('click', (e) => {
+        const use = e.target.closest && e.target.closest('[data-offer-use]');
+        if (use) useOffer(use.getAttribute('data-offer-use'));
+      });
 
       /* ---------- Popup ---------- */
       const anyModalOpen = () => !!document.querySelector('[data-modal]:not(.hidden)');
@@ -3437,6 +3670,7 @@
         el.submit.textContent = 'Sending request…';
         bookingInFlight = true;
         let failure = null;
+        let couponFailure = '';
 
         try {
           const response = await fetch(`/public-booking/${encodeURIComponent(SLUG)}`, {
@@ -3444,13 +3678,22 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               ...details,
+              couponCode: coupon ? coupon.code : '',
               date: el.date.value,
               slots: selectedSlots.map(({ startTime, endTime }) => ({ startTime, endTime }))
             })
           });
           const data = await response.json();
-          if (!response.ok) throw new Error(data.message || 'Booking failed.');
+          if (!response.ok) {
+            const problem = new Error(data.message || 'Booking failed.');
+            problem.coupon = Boolean(data.couponError);
+            throw problem;
+          }
 
+          const saved = Number(data.discount) || 0;
+          cp.saved.textContent = saved ? `You saved ₹${money(saved)} with ${data.couponCode}.` : '';
+          cp.saved.classList.toggle('hidden', !saved);
+          clearCoupon();
           el.form.reset();
           el.successText.textContent = data.message || 'Booking request sent. The turf owner will confirm it.';
           el.successId.textContent = data.bookingCode ? `Your booking ID: ${data.bookingCode}` : '';
@@ -3462,11 +3705,20 @@
           el.error.classList.add('hidden');
           document.dispatchEvent(new CustomEvent('st:booked'));   // the reminder under the hero picks this up
         } catch (error) {
-          failure = error.message || 'Something went wrong.';
+          if (error.coupon) couponFailure = error.message;
+          else failure = error.message || 'Something went wrong.';
         } finally {
           bookingInFlight = false;
           el.submit.disabled = false;
-          await loadSlots(); // refresh availability and reset selection either way
+          if (!couponFailure) await loadSlots(); // refresh availability and reset selection either way
+        }
+
+        /* The coupon was refused (for example it just ran out): stay here so the customer can book without it */
+        if (couponFailure) {
+          clearCoupon();
+          updateSummary();
+          showMessage(`${couponFailure} You can send the request without the coupon.`);
+          return;
         }
 
         if (failure) {

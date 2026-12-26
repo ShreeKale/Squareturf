@@ -1,0 +1,192 @@
+<%- include('partials/head', { title }) %>
+
+<%
+  const editing = Boolean(coupon);
+  const labelCls = 'block text-sm font-medium text-neutral-700';
+  const inputCls = 'mt-1.5 block w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
+  const hintCls = 'mt-1 text-xs text-neutral-500';
+  const checkCls = 'mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-400';
+%>
+
+<div class="mb-6">
+  <a href="/dashboard/offers" class="text-sm font-medium text-neutral-500 hover:text-neutral-900">← Offers</a>
+  <h1 class="mt-2 text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl"><%= editing ? 'Edit ' + coupon.code : 'New offer' %></h1>
+  <p class="mt-1 text-neutral-600">Customers type the code when they book, or tap it on your website.</p>
+</div>
+
+<% if (error) { %>
+  <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert"><%= error %></div>
+<% } %>
+
+<form method="post" action="<%= editing ? '/dashboard/offers/' + coupon._id : '/dashboard/offers' %>" class="max-w-3xl space-y-6" id="offerForm">
+  <section class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-6" aria-labelledby="h1">
+    <h2 id="h1" class="text-base font-bold text-neutral-900">Offer</h2>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="oCode" class="<%= labelCls %>">Code</label>
+        <% if (editing) { %>
+          <input id="oCode" type="text" value="<%= values.code %>" readonly class="<%= inputCls %> bg-neutral-50 font-mono font-semibold uppercase text-neutral-500">
+          <p class="<%= hintCls %>">The code cannot change. Create a new offer for a different code.</p>
+        <% } else { %>
+          <input id="oCode" name="code" type="text" required maxlength="20" value="<%= values.code %>" placeholder="WEEKDAY20" class="<%= inputCls %> font-mono font-semibold uppercase" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <p class="<%= hintCls %>">3 to 20 letters, numbers or dashes.</p>
+        <% } %>
+      </div>
+      <div>
+        <label for="oTitle" class="<%= labelCls %>">Name <span class="font-normal text-neutral-400">(optional)</span></label>
+        <input id="oTitle" name="title" type="text" maxlength="60" value="<%= values.title %>" placeholder="Weekday special" class="<%= inputCls %>" autocomplete="off">
+      </div>
+      <div class="sm:col-span-2">
+        <label for="oDesc" class="<%= labelCls %>">Short note <span class="font-normal text-neutral-400">(optional)</span></label>
+        <input id="oDesc" name="description" type="text" maxlength="140" value="<%= values.description %>" placeholder="Valid on Monday to Friday slots" class="<%= inputCls %>" autocomplete="off">
+        <p class="<%= hintCls %>">Shown on your website under the code.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-6" aria-labelledby="h2">
+    <h2 id="h2" class="text-base font-bold text-neutral-900">Discount</h2>
+
+    <div class="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Discount type">
+      <label class="cursor-pointer">
+        <input type="radio" name="type" value="percent" class="peer sr-only" <%= values.type === 'percent' ? 'checked' : '' %>>
+        <span class="block rounded-lg border border-neutral-300 px-3 py-2.5 text-center text-sm font-semibold text-neutral-700 transition-colors peer-checked:border-neutral-900 peer-checked:bg-neutral-900 peer-checked:text-white peer-focus-visible:ring-4 peer-focus-visible:ring-blue-100">Percentage</span>
+      </label>
+      <label class="cursor-pointer">
+        <input type="radio" name="type" value="fixed" class="peer sr-only" <%= values.type === 'fixed' ? 'checked' : '' %>>
+        <span class="block rounded-lg border border-neutral-300 px-3 py-2.5 text-center text-sm font-semibold text-neutral-700 transition-colors peer-checked:border-neutral-900 peer-checked:bg-neutral-900 peer-checked:text-white peer-focus-visible:ring-4 peer-focus-visible:ring-blue-100">Fixed amount</span>
+      </label>
+    </div>
+
+    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="oValue" class="<%= labelCls %>"><span id="valueLabel">Percent off</span></label>
+        <div class="relative">
+          <input id="oValue" name="value" type="text" inputmode="numeric" required maxlength="7" value="<%= values.value %>" class="<%= inputCls %> pr-10" autocomplete="off">
+          <span id="valueUnit" class="pointer-events-none absolute right-3.5 top-1/2 mt-0.5 -translate-y-1/2 text-sm text-neutral-500">%</span>
+        </div>
+      </div>
+      <div id="maxWrap">
+        <label for="oMax" class="<%= labelCls %>">Maximum discount <span class="font-normal text-neutral-400">(optional)</span></label>
+        <div class="relative">
+          <span class="pointer-events-none absolute left-3.5 top-1/2 mt-0.5 -translate-y-1/2 text-sm text-neutral-500">₹</span>
+          <input id="oMax" name="maxDiscount" type="text" inputmode="numeric" maxlength="7" value="<%= values.maxDiscount %>" placeholder="No cap" class="<%= inputCls %> pl-8" autocomplete="off">
+        </div>
+        <p class="<%= hintCls %>">Stops a large booking getting too much off.</p>
+      </div>
+    </div>
+    <p id="preview" class="mt-4 rounded-lg bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-700" aria-live="polite"></p>
+  </section>
+
+  <section class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-6" aria-labelledby="h3">
+    <h2 id="h3" class="text-base font-bold text-neutral-900">Rules</h2>
+    <p class="mt-1 text-sm text-neutral-500">Leave a field empty for no limit.</p>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+      <div class="sm:col-span-2 sm:max-w-sm">
+        <label for="oMin" class="<%= labelCls %>">Minimum booking amount</label>
+        <div class="relative">
+          <span class="pointer-events-none absolute left-3.5 top-1/2 mt-0.5 -translate-y-1/2 text-sm text-neutral-500">₹</span>
+          <input id="oMin" name="minAmount" type="text" inputmode="numeric" maxlength="7" value="<%= values.minAmount %>" placeholder="No minimum" class="<%= inputCls %> pl-8" autocomplete="off">
+        </div>
+        <p class="<%= hintCls %>">The booking total before the discount.</p>
+      </div>
+      <div>
+        <label for="oFrom" class="<%= labelCls %>">Starts on</label>
+        <input id="oFrom" name="validFrom" type="date" value="<%= values.validFrom %>" class="<%= inputCls %>">
+      </div>
+      <div>
+        <label for="oTo" class="<%= labelCls %>">Expires on</label>
+        <input id="oTo" name="expiresAt" type="date" value="<%= values.expiresAt %>" class="<%= inputCls %>">
+        <p class="<%= hintCls %>">The coupon works through the end of this day.</p>
+      </div>
+      <div>
+        <label for="oLimit" class="<%= labelCls %>">Total uses</label>
+        <input id="oLimit" name="usageLimit" type="text" inputmode="numeric" maxlength="7" value="<%= values.usageLimit %>" placeholder="Unlimited" class="<%= inputCls %>" autocomplete="off">
+        <p class="<%= hintCls %>">A cancelled booking gives its use back.</p>
+      </div>
+      <div>
+        <label for="oEach" class="<%= labelCls %>">Uses per customer</label>
+        <input id="oEach" name="perCustomerLimit" type="text" inputmode="numeric" maxlength="7" value="<%= values.perCustomerLimit %>" placeholder="Unlimited" class="<%= inputCls %>" autocomplete="off">
+        <p class="<%= hintCls %>">Counted by phone number.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-6" aria-labelledby="h4">
+    <h2 id="h4" class="text-base font-bold text-neutral-900">Visibility</h2>
+    <div class="mt-4 space-y-4">
+      <label class="flex cursor-pointer items-start gap-3">
+        <input type="checkbox" name="active" class="<%= checkCls %>" <%= values.active ? 'checked' : '' %>>
+        <span><span class="block text-sm font-semibold text-neutral-900">Active</span><span class="block text-sm text-neutral-500">Customers can use this code. Turn off to pause it.</span></span>
+      </label>
+      <label class="flex cursor-pointer items-start gap-3">
+        <input type="checkbox" name="showOnWebsite" class="<%= checkCls %>" <%= values.showOnWebsite ? 'checked' : '' %>>
+        <span><span class="block text-sm font-semibold text-neutral-900">Show on my website</span><span class="block text-sm text-neutral-500">Lists the offer with a Use code button. If off, only people who know the code can use it.</span></span>
+      </label>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <button type="submit" class="rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"><%= editing ? 'Save changes' : 'Create offer' %></button>
+    <a href="/dashboard/offers" class="rounded-lg px-4 py-2.5 text-sm font-semibold text-neutral-600 hover:bg-neutral-100">Cancel</a>
+  </div>
+</form>
+
+<% if (editing && uses) { %>
+<section class="mt-8 max-w-3xl rounded-xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-6" aria-labelledby="h5">
+  <h2 id="h5" class="text-base font-bold text-neutral-900">Recent use</h2>
+  <p class="mt-1 text-sm text-neutral-500">Used <%= uses.total %> <%= uses.total === 1 ? 'time' : 'times' %>, <%= rupees(uses.given) %> off in total.</p>
+  <% if (!recent.length) { %>
+    <p class="mt-4 text-sm text-neutral-500">Nobody has used this code yet.</p>
+  <% } else { %>
+    <ul class="mt-3 divide-y divide-neutral-100">
+      <% recent.forEach((r) => { %>
+        <li class="flex items-center justify-between gap-3 py-2.5 text-sm">
+          <span class="min-w-0">
+            <span class="block truncate font-medium text-neutral-900"><%= r.bookingCode || 'Booking' %></span>
+            <span class="block truncate text-neutral-500"><%= r.phone || 'No phone' %> · <%= new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) %></span>
+          </span>
+          <span class="shrink-0 text-right">
+            <span class="block font-semibold <%= r.counted ? 'text-neutral-900' : 'text-neutral-400 line-through' %>"><%= rupees(r.discount) %> off</span>
+            <% if (!r.counted) { %><span class="block text-xs text-neutral-500">Booking cancelled</span><% } %>
+          </span>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+<% } %>
+
+<script>
+  (function () {
+    var form = document.getElementById('offerForm');
+    var val = document.getElementById('oValue');
+    var max = document.getElementById('oMax');
+    var min = document.getElementById('oMin');
+    var out = document.getElementById('preview');
+    var rs = function (n) { return '\u20B9' + Number(n).toLocaleString('en-IN'); };
+
+    function type() { return form.querySelector('input[name="type"]:checked').value; }
+
+    function refresh() {
+      var pct = type() === 'percent';
+      document.getElementById('valueLabel').textContent = pct ? 'Percent off' : 'Amount off';
+      document.getElementById('valueUnit').textContent = pct ? '%' : '\u20B9';
+      document.getElementById('maxWrap').style.display = pct ? '' : 'none';
+      var v = parseInt(val.value, 10);
+      if (!v) { out.textContent = 'Customers will see the discount here as you fill it in.'; return; }
+      var text = pct ? v + '% off' : rs(v) + ' off';
+      var cap = parseInt(max.value, 10);
+      if (pct && cap) text += ', up to ' + rs(cap);
+      var m = parseInt(min.value, 10);
+      if (m) text += ' on bookings of ' + rs(m) + ' or more';
+      out.textContent = 'Customers will see: ' + text;
+    }
+
+    form.addEventListener('input', refresh);
+    form.addEventListener('change', refresh);
+    refresh();
+  })();
+</script>
+
+<%- include('partials/foot') %>

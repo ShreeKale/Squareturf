@@ -1,0 +1,111 @@
+<%- include('partials/head', { title }) %>
+
+<%
+  const badge = {
+    active: 'bg-green-50 text-green-700 ring-green-200',
+    paused: 'bg-neutral-100 text-neutral-600 ring-neutral-200',
+    scheduled: 'bg-blue-50 text-blue-700 ring-blue-200',
+    expired: 'bg-red-50 text-red-700 ring-red-200',
+    used: 'bg-amber-50 text-amber-700 ring-amber-200'
+  };
+  const btn = 'inline-flex items-center justify-center rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50';
+%>
+
+<div class="mb-6 flex flex-wrap items-start justify-between gap-3">
+  <div class="min-w-0">
+    <h1 class="text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl">Offers</h1>
+    <p class="mt-1 text-neutral-600">Discount codes customers can use when they book. Offers you switch on for the website show there.</p>
+  </div>
+  <a href="/dashboard/offers/new" class="inline-flex shrink-0 items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800">
+    <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    New offer
+  </a>
+</div>
+
+<% if (notice) { %>
+  <div class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800" role="status"><%= notice %></div>
+<% } %>
+
+<% if (stats.total) { %>
+<dl class="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
+  <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-neutral-200 sm:p-4">
+    <dt class="text-xs font-medium text-neutral-500">Active offers</dt>
+    <dd class="mt-1 text-xl font-bold text-neutral-900 sm:text-2xl"><%= stats.active %></dd>
+  </div>
+  <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-neutral-200 sm:p-4">
+    <dt class="text-xs font-medium text-neutral-500">Times used</dt>
+    <dd class="mt-1 text-xl font-bold text-neutral-900 sm:text-2xl"><%= stats.uses %></dd>
+  </div>
+  <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-neutral-200 sm:p-4">
+    <dt class="text-xs font-medium text-neutral-500">Discount given</dt>
+    <dd class="mt-1 truncate text-xl font-bold text-neutral-900 sm:text-2xl"><%= rupees(stats.given) %></dd>
+  </div>
+</dl>
+<% } %>
+
+<% if (!items.length) { %>
+  <div class="rounded-xl bg-white px-6 py-12 text-center shadow-sm ring-1 ring-neutral-200">
+    <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-neutral-700">
+      <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
+    </span>
+    <h2 class="mt-4 text-lg font-bold text-neutral-900">No offers yet</h2>
+    <p class="mx-auto mt-1 max-w-sm text-sm text-neutral-600">Create a code like WEEKDAY20 for 20% off weekday slots. Customers type it in when they book.</p>
+    <a href="/dashboard/offers/new" class="mt-5 inline-flex items-center rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800">Create your first offer</a>
+  </div>
+<% } else { %>
+  <ul class="space-y-3">
+    <% items.forEach((c) => { const pct = c.usageLimit > 0 ? Math.min(100, Math.round(c.used * 100 / c.usageLimit)) : 0; %>
+      <li class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-neutral-200 sm:p-5">
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+          <button type="button" data-copy="<%= c.code %>" title="Copy code" aria-label="Copy code <%= c.code %>"
+            class="inline-flex items-center gap-2 rounded-md border border-dashed border-neutral-400 bg-neutral-50 px-2.5 py-1 font-mono text-sm font-bold tracking-wide text-neutral-900 hover:bg-neutral-100">
+            <%= c.code %>
+            <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 text-neutral-500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          </button>
+          <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 <%= badge[c.status.key] %>"><%= c.status.label %></span>
+          <% if (c.showOnWebsite) { %><span class="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-600">On website</span><% } %>
+        </div>
+
+        <p class="mt-3 text-lg font-bold leading-snug text-neutral-900"><%= c.text %></p>
+        <% if (c.title) { %><p class="text-sm text-neutral-600"><%= c.title %></p><% } %>
+        <% if (c.conditions.length) { %><p class="mt-1 text-sm text-neutral-500"><%= c.conditions.join('  ·  ') %></p><% } %>
+
+        <div class="mt-3">
+          <p class="text-sm text-neutral-600">
+            Used <strong class="font-semibold text-neutral-900"><%= c.used %></strong><%= c.usageLimit > 0 ? ' of ' + c.usageLimit : (c.used === 1 ? ' time' : ' times') %>
+          </p>
+          <% if (c.usageLimit > 0) { %>
+            <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-neutral-100" role="progressbar" aria-valuemin="0" aria-valuemax="<%= c.usageLimit %>" aria-valuenow="<%= c.used %>">
+              <div class="h-full rounded-full bg-neutral-800" style="width: <%= pct %>%"></div>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="mt-4 flex flex-wrap gap-2 border-t border-neutral-100 pt-4">
+          <a href="/dashboard/offers/<%= c.id %>/edit" class="<%= btn %>">Edit</a>
+          <form method="post" action="/dashboard/offers/<%= c.id %>/toggle">
+            <button type="submit" class="<%= btn %>"><%= c.active ? 'Pause' : 'Activate' %></button>
+          </form>
+          <form method="post" action="/dashboard/offers/<%= c.id %>/delete" class="ml-auto">
+            <button type="submit" class="<%= btn %> text-red-700 hover:bg-red-50"
+              data-confirm="Delete <%= c.code %>?"
+              data-confirm-text="Customers can no longer use this code. Bookings that already used it keep their discount."
+              data-confirm-yes="Yes, delete" data-confirm-no="Keep it">Delete</button>
+          </form>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>
+
+<script>
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-copy]');
+    if (!b) return;
+    var text = b.getAttribute('data-copy');
+    var done = function () { if (window.stToast) window.stToast('Copied ' + text); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done); else done();
+  });
+</script>
+
+<%- include('partials/foot') %>
