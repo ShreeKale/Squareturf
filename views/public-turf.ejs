@@ -24,6 +24,7 @@
   const appReviews = tenant.showReviews !== false;
   /* Offers the owner switched on for the website (the owner's preview page may not pass any) */
   const offerList = (typeof offers !== 'undefined' && Array.isArray(offers)) ? offers : [];
+  const heroOffers = offerList.filter((o) => !o.scheduled).slice(0, 3);
   /* Price list grouped by days (Mon to Fri first, then the remaining days), times in order inside each group */
   const groupDayOrder = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
   const priceGroups = [];
@@ -868,6 +869,31 @@
     html[data-mode="dark"] .offer-card > .offer-foot { border-top-color: #404040; }
     body.app-mode .offer-card { border-radius: 5px; }
     /* Coupon box inside the booking popup */
+    /* Offer slides inside the hero slideshow */
+    .offer-slide { position: absolute; inset: 0; z-index: 0; display: flex; align-items: flex-end; padding: 1rem 1rem 1.25rem; color: #fff;
+      background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000)); }
+    .offer-slide[aria-hidden="true"] { pointer-events: none; visibility: hidden; transition: opacity .7s, visibility 0s .7s; }
+    .offer-slide-body { display: flex; min-width: 0; max-width: 34rem; flex-direction: column; gap: .35rem; }
+    .offer-slide-body p { margin: 0; }
+    .offer-slide-title { font-size: 1.6rem; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; }
+    .offer-slide-line { font-size: .95rem; font-weight: 500; opacity: .95; }
+    .offer-slide-cond { font-size: .78rem; opacity: .8; }
+    .offer-slide-foot { display: flex; align-items: center; gap: .75rem; margin-top: .65rem; }
+    .offer-slide-code { border: 1px dashed rgba(255,255,255,.7); border-radius: 6px; padding: .4rem .7rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .875rem; font-weight: 700; letter-spacing: .05em; }
+    .offer-slide-btn { border: 0; border-radius: 6px; background: #fff; padding: .55rem 1rem; font-size: .875rem; font-weight: 700; color: #171717; cursor: pointer; }
+    @media (min-width: 640px) { .offer-slide { padding: 2rem; } .offer-slide-title { font-size: 2.4rem; } .offer-slide-line { font-size: 1.05rem; } }
+    @media (min-width: 1024px) { .offer-slide { padding: 2.5rem; } .offer-slide-title { font-size: 3rem; } }
+    /* The classic hero is only 180px tall on phones: keep the slide short */
+    @media (max-width: 639.98px) {
+      body:not(.app-mode) .offer-slide { padding: .9rem 1rem; }
+      body:not(.app-mode) .offer-slide-title { font-size: 1.45rem; }
+      body:not(.app-mode) .offer-slide-cond { display: none; }
+      .offer-slide-title, .offer-slide-line { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    }
+    /* App template: leave room for the top bar above and the dots below */
+    body.app-mode .offer-slide { padding: 5rem 1.25rem 4.5rem; }
+    @media (min-width: 1024px) { body.app-mode .offer-slide { padding: 2rem 2rem 3.5rem; } }
+    body.app-mode .offer-slide-code, body.app-mode .offer-slide-btn { border-radius: 5px; }
     .coupon-applied:not(.hidden) { display: flex; }
     .coupon-applied { align-items: center; justify-content: space-between; gap: .75rem; border-radius: 8px; background: #f0fdf4; padding: .6rem .85rem; font-size: .875rem; color: #166534; }
     html[data-mode="dark"] .coupon-applied { background: #052e16; color: #86efac; }
@@ -1146,6 +1172,21 @@
 
         <!-- Shade so the text stays readable on any photo -->
         <div class="absolute inset-0 -z-10 bg-gradient-to-t from-neutral-950/85 via-neutral-950/35 to-neutral-950/10"></div>
+
+        <!-- Offers join the slideshow after the photos -->
+        <% heroOffers.forEach((o) => { const line = o.title && o.title !== o.text ? o.title : o.description; %>
+          <div data-slide data-hold="5000" aria-hidden="true" class="offer-slide opacity-0 transition-opacity duration-700 motion-reduce:transition-none">
+            <div class="offer-slide-body">
+              <p class="offer-slide-title"><%= o.text %></p>
+              <% if (line) { %><p class="offer-slide-line"><%= line %></p><% } %>
+              <% if (o.conditions.length) { %><p class="offer-slide-cond"><%= o.conditions.join(' · ') %></p><% } %>
+              <div class="offer-slide-foot">
+                <span class="offer-slide-code"><%= o.code %></span>
+                <button type="button" class="offer-slide-btn" data-offer-use="<%= o.code %>">Use code</button>
+              </div>
+            </div>
+          </div>
+        <% }) %>
 
         <!-- Slide dots (created by the script) -->
         <div data-dots class="absolute right-5 top-5 flex items-center gap-2" role="group" aria-label="Choose photo"></div>
@@ -2145,6 +2186,9 @@
       let current = 0;
       let timer   = null;
 
+      /* Photos change every 2 seconds. An offer slide stays longer (data-hold) so it can be read. */
+      const holdFor = (slide) => Number(slide && slide.dataset.hold) || SLIDE_INTERVAL;
+
       function show(index) {
         if (!slides.length) return;
         current = (index + slides.length) % slides.length;
@@ -2167,7 +2211,7 @@
           const dot = document.createElement('button');
           dot.type = 'button';
           dot.className = 'dot';
-          dot.setAttribute('aria-label', `Show photo ${i + 1}`);
+          dot.setAttribute('aria-label', `Show slide ${i + 1}`);
           dot.addEventListener('click', () => { show(i); start(); });
           return dot;
         }));
@@ -2176,12 +2220,12 @@
         controls.forEach((c) => { c.style.display = many ? '' : 'none'; });
       }
 
-      const stop = () => { clearInterval(timer); timer = null; };
+      const stop = () => { clearTimeout(timer); timer = null; };
 
       function start() {
         stop();
         if (slides.length < 2 || reduceMotion.matches || document.hidden) return;
-        timer = setInterval(() => show(current + 1), SLIDE_INTERVAL);
+        timer = setTimeout(() => { show(current + 1); start(); }, holdFor(slides[current]));
       }
 
       /* A photo that fails to load is removed so the slideshow never shows a broken image */
